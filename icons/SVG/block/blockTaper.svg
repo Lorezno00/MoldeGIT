@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12.5 10.31">
+  <g id="ICONE">
+    <g>
+      <path d="M12.5,10.31H2.73L0,2.73V0l3.91.02,8.59,4.02V10.31ZM3.08,9.81h8.92v-5.45L3.75.5H.5v2.19L3.08,9.81Z"/>
+      <polygon points="12.08 10.25 3.55 2.85 3.55 .25 4.05 .25 4.05 2.62 12.41 9.87 12.08 10.25"/>
+      <rect x=".25" y="2.48" width="3.55" height=".5"/>
+    </g>
+  </g>
+</svg>

@@ -1,26 +1,84 @@
 :root {
-  --ui-bg: #1111211;
-  --ui-panel: #181818;
-  --ui-border: #2b2b2b;
-  --ui-text: #f0f0f0;
-  --ui-muted: #8c8c8c;
-  --ui-accent: #ffffff;
-  --canvas-bg: #ffffff;
+  --deck-height: 235px;
+  --ink: #111111;
+  --paper: #ffffff;
+  --shade-mid: #b8b8b8;
+  --shade-dark: #4a4a4a;
+  --accent-orange: #ff6a00;
+  --extrude: 4px;
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  user-select: none;
 }
 
 html,
 body {
   height: 100%;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: var(--ui-bg);
-  color: var(--ui-text);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
   overflow: hidden;
+}
+
+/* ==========================================================================
+   SYNCHRONIZED ASPECT & BACKGROUND THEMES (UI Mirrors 3D Block Style)
+   ========================================================================== */
+body.aspect-outline {
+  --face-front: #ffffff;
+  --face-right: #ffffff;
+  --face-bottom: #ffffff;
+  --face-pressed: #f2f2f2;
+  --well-bg: #ffffff;
+}
+
+body.aspect-grayscale {
+  --face-front: #ffffff;
+  --face-right: #b5b5b5;
+  --face-bottom: #525252;
+  --face-pressed: #e0e0e0;
+  --well-bg: #ededed;
+}
+
+body.aspect-bw {
+  --face-front: #ffffff;
+  --face-right: #111111;
+  --face-bottom: #111111;
+  --face-pressed: #111111;
+  --well-bg: #ffffff;
+}
+
+/* Inverted Dark Theme when Canvas Background is Black */
+body.bg-black {
+  --ink: #f2f2f2;
+  --paper: #0a0a0a;
+}
+
+body.bg-black.aspect-outline {
+  --face-front: #0a0a0a;
+  --face-right: #0a0a0a;
+  --face-bottom: #0a0a0a;
+  --face-pressed: #1a1a1a;
+  --well-bg: #0a0a0a;
+}
+
+body.bg-black.aspect-grayscale {
+  --face-front: #181818;
+  --face-right: #5c5c5c;
+  --face-bottom: #b8b8b8;
+  --face-pressed: #2b2b2b;
+  --well-bg: #141414;
+}
+
+body.bg-black.aspect-bw {
+  --face-front: #0a0a0a;
+  --face-right: #f2f2f2;
+  --face-bottom: #f2f2f2;
+  --face-pressed: #f2f2f2;
+  --well-bg: #0a0a0a;
 }
 
 .app-shell {
@@ -28,20 +86,25 @@ body {
   flex-direction: column;
   height: 100vh;
   width: 100vw;
+  background: var(--paper);
 }
 
 /* ==========================================================================
-   TOP CANVAS STAGE & DIRECT TYPING STATE
+   TOP CANVAS STAGE
    ========================================================================== */
 .stage {
   position: relative;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 140px;
   width: 100%;
-  background: var(--canvas-bg);
+  background: #ffffff;
   overflow: hidden;
   touch-action: none;
   cursor: text;
+}
+
+.stage.bg-black {
+  background: #000000;
 }
 
 .stage:active {
@@ -49,7 +112,11 @@ body {
 }
 
 .stage.is-typing {
-  box-shadow: inset 0 0 0 2px rgba(17, 17, 17, 0.24);
+  box-shadow: inset 0 0 0 1.5px rgba(17, 17, 17, 0.25);
+}
+
+.stage.bg-black.is-typing {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
 }
 
 .hidden-text-input {
@@ -70,13 +137,15 @@ body {
 
 .stage-top-bar {
   position: absolute;
-  top: 14px;
-  left: 18px;
-  right: 18px;
+  top: 12px;
+  left: 16px;
+  right: 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   pointer-events: none;
+  z-index: 10;
 }
 
 .brand-pill {
@@ -87,27 +156,129 @@ body {
 
 .badge {
   display: inline-block;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: #444444;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  background: rgba(255, 255, 255, 0.85);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  background: var(--face-front);
   padding: 3px 7px;
-  border-radius: 3px;
 }
 
 .brand-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  color: #111111;
+  color: var(--ink);
   letter-spacing: -0.01em;
 }
 
+.stage-top-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.scope-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border: 1px solid var(--ink);
+  background: var(--face-front);
+  color: var(--ink);
+}
+
+.scope-badge.is-local {
+  border-color: var(--accent-orange);
+  color: var(--accent-orange);
+}
+
 .stage-hud {
-  font-size: 11px;
+  font-size: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--ink);
+  opacity: 0.65;
+  letter-spacing: 0.03em;
+  margin-left: 4px;
+}
+
+/* Default 3D Cube Buttons for Auxiliary Top-Bar Commands */
+.cube-btn {
+  position: relative;
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0 3px 3px 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.cube-btn.hidden {
+  display: none;
+}
+
+.cube-btn-face {
+  position: relative;
+  display: inline-block;
+  padding: 4px 8px;
+  background: var(--face-front);
+  border: 1px solid var(--ink);
+  transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease;
+  z-index: 2;
+}
+
+.cube-btn::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 0;
+  width: 3px;
+  bottom: 1px;
+  background: var(--face-right);
+  border-top: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: skewY(45deg);
+  transform-origin: top left;
+}
+
+.cube-btn::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  bottom: 0;
+  height: 3px;
+  right: 1px;
+  background: var(--face-bottom);
+  border-left: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  transform: skewX(45deg);
+  transform-origin: top left;
+}
+
+.cube-btn:active .cube-btn-face,
+.cube-btn.active .cube-btn-face {
+  transform: translate(3px, 3px);
+  background: var(--face-pressed);
+}
+
+body.aspect-bw .cube-btn.active .cube-btn-face {
+  color: var(--paper);
+}
+
+.cube-btn.accent .cube-btn-face {
+  border-color: var(--accent-orange);
+  color: var(--accent-orange);
 }
 
 .empty-canvas-hint {
@@ -115,12 +286,11 @@ body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 14px;
-  letter-spacing: 0.02em;
-  color: rgba(0, 0, 0, 0.35);
-  border: 1px dashed rgba(0, 0, 0, 0.2);
+  font-size: 13px;
+  color: var(--ink);
+  opacity: 0.4;
+  border: 1px dashed var(--ink);
   padding: 10px 18px;
-  border-radius: 6px;
   pointer-events: none;
 }
 
@@ -130,282 +300,861 @@ body {
 
 .nav-hint {
   position: absolute;
-  bottom: 12px;
-  left: 18px;
-  font-size: 11px;
-  color: rgba(0, 0, 0, 0.48);
+  bottom: 10px;
+  left: 16px;
+  font-size: 10.5px;
+  color: var(--ink);
+  opacity: 0.52;
   pointer-events: none;
 }
 
 /* ==========================================================================
-   BOTTOM DESKTOP TOOLBAR (BALANCED COMPACT PROPORTIONS)
+   BOTTOM RESIZABLE ARCHITECTURAL DECK (PLANCIA 3D OUTLINE)
    ========================================================================== */
-.toolbar {
+.deck-panel {
+  position: relative;
   flex: 0 0 auto;
+  height: var(--deck-height);
+  min-height: 195px;
+  max-height: 62vh;
   width: 100%;
-  background: var(--ui-panel);
-  border-top: 1px solid var(--ui-border);
-  padding: 12px 18px;
-  display: grid;
-  grid-template-columns: 225px 1fr 252px;
-  gap: 20px;
-  align-items: stretch;
+  background: var(--paper);
+  border-top: 1px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
 }
 
-.tool-section {
+/* Vertical Resize Handle along Top Edge of Plancia */
+.deck-resizer {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  height: 10px;
+  cursor: ns-resize;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deck-resizer-grip {
+  width: 44px;
+  height: 3px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.deck-resizer:hover .deck-resizer-grip,
+.deck-panel.resizing .deck-resizer-grip {
+  opacity: 1;
+}
+
+/* Horizontal Distribution: Groups expand spacing across available width */
+.deck-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: 14px 28px 14px 22px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: clamp(16px, 3vw, 56px);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.deck-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex-shrink: 0;
+}
+
+.deck-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 18px;
+  margin-bottom: 6px;
+  flex: 0 0 auto;
+}
+
+.deck-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.deck-arrow {
+  font-size: 11px;
+  color: var(--ink);
+}
+
+/* Uniform SVG Icon Styling */
+.deck-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+body.bg-black .deck-icon {
+  filter: invert(1);
+}
+
+/* ==========================================================================
+   3D ISOMETRIC CUBE PRIMITIVE (Used for Sliders, Latch Buttons, Drawers)
+   ========================================================================== */
+.cube-thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  cursor: grab;
+  touch-action: none;
+  z-index: 4;
+}
+
+.cube-thumb:active {
+  cursor: grabbing;
+}
+
+.cube-front {
+  position: absolute;
+  inset: 0;
+  background: var(--face-front);
+  border: 1px solid var(--ink);
+  z-index: 3;
+}
+
+.cube-right {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: var(--extrude);
+  height: 100%;
+  background: var(--face-right);
+  border-top: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: skewY(45deg);
+  transform-origin: top left;
+  z-index: 2;
+}
+
+.cube-bottom {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: var(--extrude);
+  background: var(--face-bottom);
+  border-left: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: skewX(45deg);
+  transform-origin: top left;
+  z-index: 2;
+}
+
+/* Local scope highlight when a 3D block or piece is selected on canvas */
+[data-scope="local"].is-local-target .cube-front {
+  border-color: var(--accent-orange);
+}
+
+[data-scope="local"].is-local-target .tiny-val {
+  color: var(--accent-orange);
+  font-weight: 700;
+}
+
+[data-scope="global"].is-global-locked {
+  opacity: 0.55;
+}
+
+/* ==========================================================================
+   SECTION 1: DROP YOUR OTF & 3D FONT DRAWERS (CASSETTI 3D)
+   ========================================================================== */
+.deck-col-fonts {
+  width: 152px;
+}
+
+.font-drop-well {
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid var(--ink);
+  background: var(--well-bg);
+  padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: background 0.15s ease;
 }
 
-.group-title {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
-  color: var(--ui-muted);
+.font-drop-well.drag-over {
+  outline: 2px dashed var(--ink);
+  outline-offset: -4px;
 }
 
-/* Column 1: 4 Font Slots */
-.font-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  flex: 1 1 auto;
-}
-
-.font-card {
-  position: relative;
-  background: #101010;
-  border: 1px solid var(--ui-border);
-  border-radius: 4px;
+.font-drawers-list {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  transition: border-color 0.15s ease, background 0.15s ease;
-  min-width: 0;
+  gap: 7px;
 }
 
-.font-card:hover {
-  border-color: #555;
-}
-
-.font-card.active {
-  background: var(--ui-accent);
-  color: #111111;
-  border-color: var(--ui-accent);
-}
-
-.font-select-btn {
-  background: none;
-  border: none;
-  color: inherit;
-  text-align: left;
-  padding: 4px 7px 2px;
+.font-drawer-3d {
+  position: relative;
+  margin-right: 4px;
+  margin-bottom: 4px;
   cursor: pointer;
+}
+
+.drawer-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 5px 6px;
+  background: var(--face-front);
+  border: 1px solid var(--ink);
+  z-index: 3;
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+
+.drawer-right {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: 4px;
+  height: 100%;
+  background: var(--face-right);
+  border-top: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: skewY(45deg);
+  transform-origin: top left;
+  z-index: 2;
+}
+
+.drawer-bottom {
+  position: absolute;
+  top: 100%;
+  left: 0;
   width: 100%;
+  height: 4px;
+  background: var(--face-bottom);
+  border-left: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: skewX(45deg);
+  transform-origin: top left;
+  z-index: 2;
 }
 
-.slot-num {
-  display: block;
-  font-size: 8.5px;
-  opacity: 0.65;
+.font-drawer-3d.active .drawer-face {
+  transform: translate(2px, 2px);
+  background: var(--face-pressed);
 }
 
-.slot-name {
-  display: block;
+body.aspect-bw .font-drawer-3d.active .drawer-face {
+  color: var(--paper);
+}
+
+.drawer-glyph {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.drawer-title {
+  font-size: 9.5px;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex: 1 1 auto;
 }
 
-.font-upload-label {
-  display: block;
+.drawer-close {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 1px 3px;
+  cursor: pointer;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.drawer-close:hover {
+  opacity: 1;
+}
+
+.font-drop-empty-zone {
+  margin-top: auto;
+  border: 1px dashed rgba(128, 128, 128, 0.45);
+  padding: 6px 4px;
+  text-align: center;
   font-size: 9px;
-  padding: 2px 7px 3px;
+  color: var(--ink);
   opacity: 0.65;
   cursor: pointer;
-  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  transition: opacity 0.15s ease;
 }
 
-.font-upload-label:hover {
+.font-drop-empty-zone:hover {
+  opacity: 1;
+}
+
+.font-drop-empty-zone input {
+  display: none;
+}
+
+/* ==========================================================================
+   SECTION 2: TYPE (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d)
+   ========================================================================== */
+.deck-col-type {
+  width: clamp(210px, 20vw, 290px);
+}
+
+.h-sliders-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  padding-top: 2px;
+}
+
+.h-slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.h-slider-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 20px;
+}
+
+.h-cube-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 20px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.h-track-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7px;
+  height: 1px;
+  background: var(--ink);
+}
+
+.h-track-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 13px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.h-track-ticks span {
+  width: 1px;
+  height: 5px;
+  background: var(--ink);
+  opacity: 0.7;
+}
+
+.h-cube-track .cube-thumb {
+  top: 0;
+  left: 0;
+}
+
+.tiny-val-row {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 26px;
+}
+
+.tiny-val {
+  font-size: 8.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  opacity: 0.68;
+  cursor: text;
+  line-height: 1.1;
+  padding: 0 2px;
+}
+
+.tiny-val:hover {
   opacity: 1;
   text-decoration: underline;
 }
 
-.font-upload-label input {
-  display: none;
+.slider-val-input {
+  width: 44px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8.5px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 0 2px;
+  height: 13px;
+  outline: none;
 }
 
-/* Column 2: Parameters Grid (9 Sliders in 5 Columns x 2 Rows) */
-.sliders-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px 12px;
-  align-content: center;
+/* ==========================================================================
+   SECTION 3: BLOCK (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d — Fills Height)
+   ========================================================================== */
+.deck-col-block {
+  width: clamp(190px, 18vw, 250px);
+}
+
+.v-sliders-row {
   flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.slider-row {
+.v-slider-item {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  min-width: 0;
+  align-items: center;
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 4px;
 }
 
-.slider-row.hidden {
-  visibility: hidden;
+.v-slider-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.v-cube-track {
+  position: relative;
+  width: 22px;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.v-track-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 1px;
+  background: var(--ink);
+}
+
+.v-cube-track .cube-thumb {
+  left: 0;
+  top: 50%;
+}
+
+.v-side-icon {
+  position: absolute;
+  left: calc(50% + 12px);
+  top: 52%;
+  width: 13px;
+  height: 13px;
   pointer-events: none;
 }
 
-.slider-header {
+/* ==========================================================================
+   SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Dial)
+   ========================================================================== */
+.deck-col-view {
+  width: 108px;
+}
+
+.view-controls-body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
+  align-items: stretch;
   justify-content: space-between;
-  font-size: 11px;
+  gap: 14px;
+}
+
+/* 4a: Elevator Switch */
+.elevator-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: 6px;
+  min-height: 0;
 }
 
-.slider-header label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.view-icon-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.15s ease;
 }
 
-.slider-val {
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-muted);
+.view-icon-btn:hover,
+.view-icon-btn.active {
+  opacity: 1;
+}
+
+.elevator-shaft {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 76px;
+  width: 18px;
+  cursor: pointer;
+}
+
+.elevator-well {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 12px;
+  border: 1px solid var(--ink);
+  background: var(--well-bg);
+}
+
+.elevator-car {
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 12px;
+  height: 36px;
+  transition: top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
+}
+
+.elevator-shaft.is-perspective .elevator-car {
+  top: calc(100% - 40px);
+}
+
+/* 4b: Hinged 3D Brick Rotary Dial */
+.rotary-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.rotary-dial {
+  position: relative;
+  width: 54px;
+  height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.rotary-dial:active {
+  cursor: grabbing;
+}
+
+.dial-tick {
+  position: absolute;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.dial-tick-top {
+  top: 6px;
+  left: 50%;
+  width: 6px;
+  height: 1px;
+  transform: translateX(-50%);
+}
+
+.dial-tick-right {
+  right: 2px;
+  top: 46%;
+  width: 1px;
+  height: 6px;
+  transform: translateY(-50%);
+}
+
+.dial-arc-arrow {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 10px;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+/* Side-hinged brick pivot */
+.hinged-brick-pivot {
+  position: relative;
+  width: 22px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 25% 50%;
+  transition: transform 0.06s linear;
+}
+
+.hinged-brick {
+  position: relative;
+  width: 9px;
+  height: 24px;
+  transition: all 0.22s ease;
+}
+
+.brick-front {
+  position: absolute;
+  inset: 0;
+  background: var(--face-front);
+  border: 1px solid var(--ink);
+  z-index: 3;
+}
+
+.brick-side {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: 6px;
+  height: 100%;
+  background: var(--face-right);
+  border-top: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: skewY(42deg);
+  transform-origin: top left;
+  z-index: 2;
+  transition: width 0.2s ease, opacity 0.2s ease;
+}
+
+.brick-bottom {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: var(--face-bottom);
+  border-left: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: skewX(48deg);
+  transform-origin: top left;
+  z-index: 2;
+  transition: height 0.2s ease, opacity 0.2s ease;
+}
+
+/* Flattened state when View Switch 4a is in Perspective */
+.rotary-dial.is-flattened {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.rotary-dial.is-flattened .brick-side {
+  width: 0;
+  opacity: 0;
+}
+
+.rotary-dial.is-flattened .brick-bottom {
+  height: 0;
+  opacity: 0;
+}
+
+.rotary-dial.is-flattened .brick-front {
+  background: transparent;
+  border-style: dashed;
+}
+
+/* ==========================================================================
+   SECTION 5: ASPECT (Latching 3D Buttons 5a, 5b, 5c)
+   ========================================================================== */
+.deck-col-aspect {
+  width: 72px;
+}
+
+.aspect-stack {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 0 12px;
+}
+
+.latch-row {
+  appearance: none;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.latch-cube {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  display: inline-block;
   flex-shrink: 0;
 }
 
-input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 4px;
-  background: #2f2f2f;
-  border-radius: 2px;
-  outline: none;
-  cursor: pointer;
+.latch-cube .cube-front,
+.latch-cube .cube-right,
+.latch-cube .cube-bottom {
+  transition: transform 0.12s ease, opacity 0.12s ease, background 0.12s ease;
 }
 
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--ui-accent);
-  border: 2px solid #111;
-  cursor: pointer;
+.latch-row.active .latch-cube .cube-front,
+.format-latch.active .latch-cube .cube-front {
+  transform: translate(3px, 3px);
+  background: var(--face-pressed);
 }
 
-/* Column 3: Compact Modes, Unit & Actions */
-.tool-modes {
-  justify-content: space-between;
-  gap: 8px;
+.latch-row.active .latch-cube .cube-right,
+.latch-row.active .latch-cube .cube-bottom,
+.format-latch.active .latch-cube .cube-right,
+.format-latch.active .latch-cube .cube-bottom {
+  opacity: 0;
 }
 
-.modes-row {
-  display: grid;
-  grid-template-columns: 0.96fr 1.08fr 0.96fr;
-  gap: 6px;
+/* ==========================================================================
+   SECTION 6: EXPORT (Big 3D Button + 5 Latching Format Buttons 6a-6e)
+   ========================================================================== */
+.deck-col-export {
+  width: clamp(235px, 22vw, 310px);
 }
 
-.mode-block {
+.export-body {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  min-width: 0;
+  justify-content: space-between;
+  padding-bottom: 8px;
 }
 
-.segmented-control {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: #101010;
-  border: 1px solid var(--ui-border);
-  border-radius: 4px;
-  padding: 2px;
-  gap: 2px;
-}
-
-.segmented-control.segmented-3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.seg-btn {
+.big-export-btn {
+  position: relative;
+  appearance: none;
   background: transparent;
   border: none;
-  color: var(--ui-muted);
-  font-size: 10.5px;
+  width: 100%;
+  height: 36px;
+  padding: 0 5px 5px 0;
+  cursor: pointer;
+}
+
+.big-export-front {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--face-front);
+  border: 1px solid var(--ink);
+  font-size: 13px;
+  color: var(--ink);
+  z-index: 3;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.big-export-right {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 5px;
+  height: calc(100% - 5px);
+  background: var(--face-right);
+  border-top: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: skewY(45deg);
+  transform-origin: top left;
+  z-index: 2;
+}
+
+.big-export-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(100% - 5px);
+  height: 5px;
+  background: var(--face-bottom);
+  border-left: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: skewX(45deg);
+  transform-origin: top left;
+  z-index: 2;
+}
+
+.big-export-btn:active .big-export-front {
+  transform: translate(4px, 4px);
+  background: var(--face-pressed);
+}
+
+.export-formats-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.format-latch {
+  appearance: none;
+  background: transparent;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.format-ext {
+  font-size: 9px;
   font-weight: 500;
-  padding: 4px 2px;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-  white-space: nowrap;
+  letter-spacing: 0.03em;
+  color: var(--ink);
 }
 
-.seg-btn.active {
-  background: var(--ui-accent);
-  color: #111111;
-  font-weight: 600;
-}
-
-.toolbar-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.08fr;
-  gap: 5px;
-}
-
-.btn {
-  padding: 6px 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  border-radius: 4px;
-  cursor: pointer;
-  border: 1px solid var(--ui-border);
-  transition: opacity 0.15s ease;
-  white-space: nowrap;
-}
-
-.btn:hover {
-  opacity: 0.85;
-}
-
-.btn-secondary {
-  background: #222222;
-  color: var(--ui-text);
-}
-
-.btn-primary {
-  background: var(--ui-accent);
-  color: #111111;
-  border-color: var(--ui-accent);
-}
-
-/* Responsive fallback for narrow viewports */
-@media (max-width: 1280px) {
-  .sliders-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 1060px) {
-  .toolbar {
-    grid-template-columns: 1fr 1fr;
-    max-height: 46vh;
-    overflow-y: auto;
-  }
-  .sliders-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 680px) {
-  .toolbar {
-    grid-template-columns: 1fr;
-  }
+.format-latch.active .format-ext {
+  font-weight: 700;
 }

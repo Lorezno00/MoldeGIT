@@ -1,163 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3D Negative Space Type Tool</title>
   <link rel="stylesheet" href="style.css" />
-  <style>
-    .stage.bg-black {
-      background-color: #000000;
-    }
-    .stage.bg-black .nav-hint,
-    .stage.bg-black .empty-canvas-hint {
-      color: rgba(255, 255, 255, 0.65);
-    }
-    .stage.bg-black .stage-hud {
-      color: rgba(255, 255, 255, 0.85);
-      background: rgba(20, 20, 20, 0.85);
-      border-color: rgba(255, 255, 255, 0.16);
-    }
-    .stage.bg-black .brand-pill {
-      background: rgba(20, 20, 20, 0.85);
-      border-color: rgba(255, 255, 255, 0.16);
-      color: #f5f5f5;
-    }
-    .stage.bg-black .brand-pill .badge {
-      background: #f5f5f5;
-      color: #000000;
-    }
-
-    .stage-top-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      pointer-events: auto;
-    }
-
-    .top-pill-btn {
-      appearance: none;
-      border: 1px solid rgba(0, 0, 0, 0.14);
-      background: rgba(255, 255, 255, 0.9);
-      color: #111111;
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      padding: 6px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    }
-    .top-pill-btn:hover {
-      background: #111111;
-      color: #ffffff;
-      border-color: #111111;
-    }
-    .top-pill-btn.active {
-      background: #111111;
-      color: #ffffff;
-      border-color: #111111;
-    }
-    .top-pill-btn.accent {
-      background: #ff6a00;
-      color: #ffffff;
-      border-color: #ff6a00;
-    }
-    .top-pill-btn.accent:hover {
-      background: #e05d00;
-      border-color: #e05d00;
-    }
-    .top-pill-btn.hidden {
-      display: none;
-    }
-
-    .stage.bg-black .top-pill-btn {
-      background: rgba(20, 20, 20, 0.88);
-      color: #f5f5f5;
-      border-color: rgba(255, 255, 255, 0.18);
-    }
-    .stage.bg-black .top-pill-btn:hover,
-    .stage.bg-black .top-pill-btn.active {
-      background: #f5f5f5;
-      color: #000000;
-      border-color: #f5f5f5;
-    }
-    .stage.bg-black .top-pill-btn.accent {
-      background: #ff6a00;
-      color: #ffffff;
-      border-color: #ff6a00;
-    }
-
-    .params-header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .scope-badge {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(0, 0, 0, 0.07);
-      color: rgba(0, 0, 0, 0.6);
-    }
-    .scope-badge.is-local {
-      background: rgba(255, 106, 0, 0.14);
-      color: #d95700;
-    }
-    .slider-row.is-local-target .slider-header label,
-    .slider-row.is-local-target .slider-val {
-      color: #d95700;
-      font-weight: 700;
-    }
-    .slider-row.is-global-locked {
-      opacity: 0.72;
-    }
-    .btn.is-local-reset {
-      border-color: #ff6a00;
-      color: #d95700;
-    }
-
-    /* Direct click-to-edit numeric parameter values */
-    .slider-val {
-      cursor: text;
-      padding: 1px 4px;
-      margin-right: -4px;
-      border-radius: 4px;
-      transition: background-color 0.12s ease, color 0.12s ease;
-    }
-    .slider-val:hover {
-      background-color: rgba(0, 0, 0, 0.07);
-    }
-    .slider-row.is-local-target .slider-val:hover {
-      background-color: rgba(255, 106, 0, 0.14);
-    }
-    .slider-val-input {
-      width: 58px;
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-      color: #111111;
-      background: #ffffff;
-      border: 1px solid #111111;
-      border-radius: 4px;
-      padding: 0 4px;
-      height: 18px;
-      outline: none;
-      box-sizing: border-box;
-    }
-    .slider-row.is-local-target .slider-val-input {
-      border-color: #ff6a00;
-      color: #d95700;
-    }
-  </style>
 
   <!-- Libraries for .otf vector parsing, 2D booleans, triangulation, and 3D rendering -->
   <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
@@ -165,7 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
-<body>
+<body class="aspect-outline bg-white">
   <div class="app-shell">
     <!-- Top Stage: 3D / Orthogonal Canvas with Selection & Direct Typing -->
     <main class="stage" id="stageContainer">
@@ -174,17 +21,32 @@
         class="hidden-text-input"
         spellcheck="false"
         aria-label="Type text directly on canvas"
-      >ABO
-QRS</textarea>
+      >THE QUICK BROWN FOX
+JUMPS OVER THE LAZY DOG</textarea>
 
       <div class="stage-top-bar">
         <div class="brand-pill">
           <span class="badge">NEGATIVE SPACE ENGINE</span>
           <span class="brand-title">3D Type Tool</span>
         </div>
+
         <div class="stage-top-right">
-          <button type="button" class="top-pill-btn accent hidden" id="btnClearSelection">Deselect (Esc)</button>
-          <button type="button" class="top-pill-btn" id="btnToggleTyping">Type Text</button>
+          <span class="scope-badge" id="paramScopeBadge">GLOBAL</span>
+          <button type="button" class="cube-btn accent hidden" id="btnClearSelection" title="Deselect (Esc)">
+            <span class="cube-btn-face">Deselect (Esc)</span>
+          </button>
+          <button type="button" class="cube-btn" id="btnToggleTyping" title="Type directly on canvas">
+            <span class="cube-btn-face">Type Text</span>
+          </button>
+          <button type="button" class="cube-btn" id="btnToggleBg" title="Toggle White / Black Background">
+            <span class="cube-btn-face" id="bgBtnLabel">BG: White</span>
+          </button>
+          <button type="button" class="cube-btn" id="btnResetView" title="Reset Camera View">
+            <span class="cube-btn-face">Reset View</span>
+          </button>
+          <button type="button" class="cube-btn" id="btnResetParams" title="Reset Parameters">
+            <span class="cube-btn-face">Reset Values</span>
+          </button>
           <div class="stage-hud" id="stageHud"></div>
         </div>
       </div>
@@ -198,130 +60,345 @@ QRS</textarea>
       </div>
     </main>
 
-    <!-- Bottom Desktop Toolbar -->
-    <footer class="toolbar">
-      <!-- Column 1: 4 .otf Font Slots -->
-      <section class="tool-section tool-fonts">
-        <span class="group-title">Fonts (.otf · 4 Slots)</span>
-        <div id="fontSelector" class="font-grid"></div>
-      </section>
+    <!-- Bottom Resizable 3D Architectural Deck (Plancia) -->
+    <footer class="deck-panel" id="deckPanel">
+      <!-- Top Resize Handle -->
+      <div class="deck-resizer" id="deckResizer" title="Drag vertically to resize panel height">
+        <span class="deck-resizer-grip"></span>
+      </div>
 
-      <!-- Column 2: Transformation & Extrusion Parameters (Canonical `pt`) -->
-      <section class="tool-section tool-params">
-        <div class="params-header-row">
-          <span class="group-title">Parameters (pt)</span>
-          <span class="scope-badge" id="paramScopeBadge">GLOBAL</span>
-        </div>
-        <div class="sliders-grid">
-          <div class="slider-row" data-scope="local">
-            <div class="slider-header">
-              <label for="paramWidth">Block Width</label>
-              <span class="slider-val" id="valWidth" title="Click to type value">112pt</span>
-            </div>
-            <input type="range" id="paramWidth" />
+      <div class="deck-inner">
+        <!-- SECTION 1: Drop your OTF + 3D Font Drawers (Cassetti 3D) -->
+        <section class="deck-col deck-col-fonts" aria-label="Font Drawers">
+          <div class="deck-header-row">
+            <span class="deck-label">Drop your OTF</span>
+            <span class="deck-arrow">↓</span>
           </div>
 
-          <div class="slider-row" data-scope="local">
-            <div class="slider-header">
-              <label for="paramDepth">Block Depth</label>
-              <span class="slider-val" id="valDepth" title="Click to type value">64pt</span>
-            </div>
-            <input type="range" id="paramDepth" />
+          <div class="font-drop-well" id="fontDropWell">
+            <div class="font-drawers-list" id="fontDrawersList"></div>
+            <label class="font-drop-empty-zone" id="fontDropZone" title="Drop .otf / .ttf files here or click to browse">
+              <span>+ Drop .OTF / Click</span>
+              <input type="file" id="fontFileInput" accept=".otf,.ttf,.woff" multiple />
+            </label>
+          </div>
+        </section>
+
+        <!-- SECTION 2: TYPE (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d) -->
+        <section class="deck-col deck-col-type" aria-label="Type Parameters">
+          <div class="deck-header-row">
+            <span class="deck-label">TYPE</span>
           </div>
 
-          <div class="slider-row" data-scope="local">
-            <div class="slider-header">
-              <label for="paramTwist">Block Twist</label>
-              <span class="slider-val" id="valTwist" title="Click to type value">0°</span>
+          <div class="h-sliders-stack">
+            <!-- 2a: Type Size -->
+            <div class="h-slider-item" data-scope="global">
+              <div class="h-slider-main">
+                <div class="h-cube-track" data-param="fontSize">
+                  <div class="h-track-line"></div>
+                  <div class="h-track-ticks"><span></span><span></span></div>
+                  <div class="cube-thumb" id="thumbSize" role="slider" tabindex="0" aria-label="Type Size">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </div>
+                </div>
+                <img class="deck-icon" src="./icons/SVG/type/typeSize_1.svg" alt="Type Size" title="Type Size" />
+              </div>
+              <div class="tiny-val-row">
+                <span class="tiny-val" id="valSize" title="Click to type value">112pt</span>
+              </div>
             </div>
-            <input type="range" id="paramTwist" min="-180" max="180" step="1" value="0" />
-          </div>
 
-          <div class="slider-row" data-scope="local">
-            <div class="slider-header">
-              <label for="paramTaper">Block Taper</label>
-              <span class="slider-val" id="valTaper" title="Click to type value">0%</span>
+            <!-- 2b: Type Spacing -->
+            <div class="h-slider-item" data-scope="global">
+              <div class="h-slider-main">
+                <div class="h-cube-track" data-param="blockSpacing">
+                  <div class="h-track-line"></div>
+                  <div class="h-track-ticks"><span></span><span></span></div>
+                  <div class="cube-thumb" id="thumbSpacing" role="slider" tabindex="0" aria-label="Type Spacing">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </div>
+                </div>
+                <img class="deck-icon" src="./icons/SVG/type/typeSpacing_1.svg" alt="Type Spacing" title="Type Spacing" />
+              </div>
+              <div class="tiny-val-row">
+                <span class="tiny-val" id="valSpacing" title="Click to type value">21pt</span>
+              </div>
             </div>
-            <input type="range" id="paramTaper" min="-90" max="90" step="1" value="0" />
-          </div>
 
-          <div class="slider-row" data-scope="global">
-            <div class="slider-header">
-              <label for="paramSpacing">Block Spacing</label>
-              <span class="slider-val" id="valSpacing" title="Click to type value">21pt</span>
+            <!-- 2c: Type Interline -->
+            <div class="h-slider-item" data-scope="global">
+              <div class="h-slider-main">
+                <div class="h-cube-track" data-param="lineSpacing">
+                  <div class="h-track-line"></div>
+                  <div class="h-track-ticks"><span></span><span></span></div>
+                  <div class="cube-thumb" id="thumbLineSpacing" role="slider" tabindex="0" aria-label="Type Interline">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </div>
+                </div>
+                <img class="deck-icon" src="./icons/SVG/type/typeInterline_1.svg" alt="Type Interline" title="Type Interline" />
+              </div>
+              <div class="tiny-val-row">
+                <span class="tiny-val" id="valLineSpacing" title="Click to type value">24pt</span>
+              </div>
             </div>
-            <input type="range" id="paramSpacing" />
-          </div>
 
-          <div class="slider-row" data-scope="global">
-            <div class="slider-header">
-              <label for="paramLineSpacing">Line Spacing</label>
-              <span class="slider-val" id="valLineSpacing" title="Click to type value">24pt</span>
-            </div>
-            <input type="range" id="paramLineSpacing" />
-          </div>
-
-          <div class="slider-row" data-scope="global">
-            <div class="slider-header">
-              <label for="paramSize">Glyph Size</label>
-              <span class="slider-val" id="valSize" title="Click to type value">112pt</span>
-            </div>
-            <input type="range" id="paramSize" />
-          </div>
-
-          <div class="slider-row" data-scope="global">
-            <div class="slider-header">
-              <label for="paramStroke">Stroke Width</label>
-              <span class="slider-val" id="valStroke" title="Click to type value">1.5pt</span>
-            </div>
-            <input type="range" id="paramStroke" />
-          </div>
-
-          <div class="slider-row" id="directionRow" data-scope="global">
-            <div class="slider-header">
-              <label for="paramDirection">Direction</label>
-              <span class="slider-val" id="valDirection" title="Click to type value">50°</span>
-            </div>
-            <input type="range" id="paramDirection" min="0" max="360" step="1" value="50" />
-          </div>
-        </div>
-      </section>
-
-      <!-- Column 3: Modes, Shading, Background & Actions -->
-      <section class="tool-section tool-modes">
-        <div class="modes-row">
-          <div class="mode-block">
-            <span class="group-title">View</span>
-            <div class="segmented-control" id="viewModeControl">
-              <button type="button" class="seg-btn active" data-mode="orthogonal">Ortho</button>
-              <button type="button" class="seg-btn" data-mode="perspective">3D</button>
-            </div>
-          </div>
-
-          <div class="mode-block">
-            <span class="group-title">Shading</span>
-            <div class="segmented-control" id="colorModeControl">
-              <button type="button" class="seg-btn active" data-color="flat">Flat</button>
-              <button type="button" class="seg-btn" data-color="grayscale">Gray</button>
-              <button type="button" class="seg-btn" data-color="bw">B&W</button>
-            </div>
-          </div>
-
-          <div class="mode-block">
-            <span class="group-title">Background</span>
-            <div class="segmented-control" id="bgModeControl">
-              <button type="button" class="seg-btn active" data-bg="white">White</button>
-              <button type="button" class="seg-btn" data-bg="black">Black</button>
+            <!-- 2d: General Stroke -->
+            <div class="h-slider-item" data-scope="global">
+              <div class="h-slider-main">
+                <div class="h-cube-track" data-param="strokeWidth">
+                  <div class="h-track-line"></div>
+                  <div class="h-track-ticks"><span></span><span></span></div>
+                  <div class="cube-thumb" id="thumbStroke" role="slider" tabindex="0" aria-label="General Stroke">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </div>
+                </div>
+                <img class="deck-icon" src="./icons/SVG/type/generalStroke_1.svg" alt="General Stroke" title="General Stroke" />
+              </div>
+              <div class="tiny-val-row">
+                <span class="tiny-val" id="valStroke" title="Click to type value">1.5pt</span>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="toolbar-actions">
-          <button id="btnResetView" class="btn btn-secondary" type="button">Reset View</button>
-          <button id="btnResetParams" class="btn btn-secondary" type="button">Reset Values</button>
-          <button id="btnExport" class="btn btn-primary" type="button">Export PNG</button>
-        </div>
-      </section>
+        <!-- SECTION 3: BLOCK (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d) -->
+        <section class="deck-col deck-col-block" aria-label="Block Parameters">
+          <div class="deck-header-row">
+            <span class="deck-label">BLOCK</span>
+          </div>
+
+          <div class="v-sliders-row">
+            <!-- 3a: Block Width -->
+            <div class="v-slider-item" data-scope="local">
+              <div class="v-slider-stage">
+                <div class="v-cube-track" data-param="blockWidth">
+                  <div class="v-track-line"></div>
+                  <div class="cube-thumb" id="thumbWidth" role="slider" tabindex="0" aria-label="Block Width">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </div>
+                </div>
+                <img class="deck-icon v-side-icon" src="./icons/SVG/block/blockWidth_1.svg" alt="Block Width" title="Block Width" />
+              </div>
+              <span class="tiny-val" id="valWidth" title="Click to type value">112pt</span>
+            </div>
+
+            <!-- 3b: Block Depth -->
+            <div class="v-slider-item" data-scope="local">
+              <div class="v-slider-stage">
+                <div class="v-cube-track" data-param="depth">
+                  <div class="v-track-line"></div>
+                  <div class="cube-thumb" id="thumbDepth" role="slider" tabindex="0" aria-label="Block Depth">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </div>
+                </div>
+                <img class="deck-icon v-side-icon" src="./icons/SVG/block/blockDepth_1.svg" alt="Block Depth" title="Block Depth" />
+              </div>
+              <span class="tiny-val" id="valDepth" title="Click to type value">64pt</span>
+            </div>
+
+            <!-- 3c: Block Taper -->
+            <div class="v-slider-item" data-scope="local">
+              <div class="v-slider-stage">
+                <div class="v-cube-track" data-param="taper">
+                  <div class="v-track-line"></div>
+                  <div class="cube-thumb" id="thumbTaper" role="slider" tabindex="0" aria-label="Block Taper">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </div>
+                </div>
+                <img class="deck-icon v-side-icon" src="./icons/SVG/block/blockTaper.svg" alt="Block Taper" title="Block Taper" />
+              </div>
+              <span class="tiny-val" id="valTaper" title="Click to type value">0%</span>
+            </div>
+
+            <!-- 3d: Block Twist -->
+            <div class="v-slider-item" data-scope="local">
+              <div class="v-slider-stage">
+                <div class="v-cube-track" data-param="twist">
+                  <div class="v-track-line"></div>
+                  <div class="cube-thumb" id="thumbTwist" role="slider" tabindex="0" aria-label="Block Twist">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </div>
+                </div>
+                <img class="deck-icon v-side-icon" src="./icons/SVG/block/blockTwist.svg" alt="Block Twist" title="Block Twist" />
+              </div>
+              <span class="tiny-val" id="valTwist" title="Click to type value">0°</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Knob) -->
+        <section class="deck-col deck-col-view" aria-label="View Controls">
+          <div class="deck-header-row">
+            <span class="deck-label">VIEW</span>
+          </div>
+
+          <div class="view-controls-body">
+            <!-- 4a: Elevator View Switch (Orthogonal Top / Perspective Bottom) -->
+            <div class="elevator-col">
+              <button type="button" class="view-icon-btn" id="btnViewOrtho" title="Orthogonal View">
+                <img class="deck-icon" src="./icons/SVG/view/ortogonalView.svg" alt="Orthogonal View" />
+              </button>
+
+              <div class="elevator-shaft" id="elevatorSwitch" role="switch" aria-checked="true" tabindex="0" title="Switch Orthogonal / Perspective">
+                <div class="elevator-well"></div>
+                <div class="elevator-car" id="elevatorCar">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
+                </div>
+              </div>
+
+              <button type="button" class="view-icon-btn" id="btnViewPersp" title="3D Perspective View">
+                <img class="deck-icon" src="./icons/SVG/view/perspectiveView.svg" alt="Perspective View" />
+              </button>
+            </div>
+
+            <!-- 4b: 360° Hinged Brick Rotary Knob (flattens in Perspective mode) -->
+            <div class="rotary-col">
+              <div class="rotary-dial" id="directionDial" role="slider" tabindex="0" aria-label="Orthogonal Direction">
+                <span class="dial-tick dial-tick-top"></span>
+                <span class="dial-tick dial-tick-right"></span>
+
+                <!-- Side-hinged rotating brick -->
+                <div class="hinged-brick-pivot" id="hingedBrickPivot">
+                  <div class="hinged-brick" id="hingedBrick">
+                    <span class="brick-front"></span>
+                    <span class="brick-side"></span>
+                    <span class="brick-bottom"></span>
+                  </div>
+                </div>
+
+                <!-- Curved double-arrow hint below -->
+                <svg class="dial-arc-arrow" viewBox="0 0 28 10" aria-hidden="true">
+                  <path d="M 3 3 Q 14 8 25 3" fill="none" stroke="currentColor" stroke-width="0.9" />
+                  <path d="M 5 1.5 L 2.5 3 L 4.5 5" fill="none" stroke="currentColor" stroke-width="0.9" />
+                  <path d="M 23 1.5 L 25.5 3 L 23.5 5" fill="none" stroke="currentColor" stroke-width="0.9" />
+                </svg>
+              </div>
+              <span class="tiny-val" id="valDirection" title="Click to type angle">50°</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 5: ASPECT (5a Grayscale, 5b Outline, 5c BN Assoluto Latching Buttons) -->
+        <section class="deck-col deck-col-aspect" aria-label="Aspect Mode">
+          <div class="deck-header-row">
+            <span class="deck-label">ASPECT</span>
+          </div>
+
+          <div class="aspect-stack" id="aspectControls">
+            <!-- 5a: Grayscale -->
+            <button type="button" class="latch-row" data-color="grayscale" title="Grayscale Shading">
+              <span class="latch-cube">
+                <span class="cube-front"></span>
+                <span class="cube-right"></span>
+                <span class="cube-bottom"></span>
+              </span>
+              <img class="deck-icon" src="./icons/SVG/aspect/grayScale.svg" alt="Grayscale" />
+            </button>
+
+            <!-- 5b: Outline (Flat / Pure Outline) -->
+            <button type="button" class="latch-row active" data-color="flat" title="Outline Mode">
+              <span class="latch-cube">
+                <span class="cube-front"></span>
+                <span class="cube-right"></span>
+                <span class="cube-bottom"></span>
+              </span>
+              <img class="deck-icon" src="./icons/SVG/aspect/outline.svg" alt="Outline" />
+            </button>
+
+            <!-- 5c: B&W Assoluto -->
+            <button type="button" class="latch-row" data-color="bw" title="Absolute Black & White">
+              <span class="latch-cube">
+                <span class="cube-front"></span>
+                <span class="cube-right"></span>
+                <span class="cube-bottom"></span>
+              </span>
+              <img class="deck-icon" src="./icons/SVG/aspect/blackWhite.svg" alt="Black and White" />
+            </button>
+          </div>
+        </section>
+
+        <!-- SECTION 6: EXPORT (Big 3D Button + 5 Latching Format Buttons 6a-6e) -->
+        <section class="deck-col deck-col-export" aria-label="Export">
+          <div class="deck-header-row">
+            <span class="deck-label">EXPORT</span>
+          </div>
+
+          <div class="export-body">
+            <!-- 6: Big 3D Export Trigger Button -->
+            <button type="button" class="big-export-btn" id="btnExport" title="Export Selected Format">
+              <span class="big-export-front">↑</span>
+              <span class="big-export-right"></span>
+              <span class="big-export-bottom"></span>
+            </button>
+
+            <!-- 6a, 6b, 6c, 6d, 6e: Latching Format Selector Cubes -->
+            <div class="export-formats-row" id="exportFormatControls">
+              <button type="button" class="format-latch active" data-format="png" title="Export .PNG">
+                <span class="latch-cube">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
+                </span>
+                <span class="format-ext">.PNG</span>
+              </button>
+
+              <button type="button" class="format-latch" data-format="pdf" title="Export Vector .PDF">
+                <span class="latch-cube">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
+                </span>
+                <span class="format-ext">.PDF</span>
+              </button>
+
+              <button type="button" class="format-latch" data-format="svg" title="Export Vector .SVG">
+                <span class="latch-cube">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
+                </span>
+                <span class="format-ext">.SVG</span>
+              </button>
+
+              <button type="button" class="format-latch" data-format="obj" title="Export 3D Mesh .OBJ">
+                <span class="latch-cube">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
+                </span>
+                <span class="format-ext">.OBJ</span>
+              </button>
+
+              <button type="button" class="format-latch" data-format="jpg" title="Export .JPG">
+                <span class="latch-cube">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
+                </span>
+                <span class="format-ext">.JPG</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
     </footer>
   </div>
 

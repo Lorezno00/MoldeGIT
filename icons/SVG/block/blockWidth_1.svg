@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11.29 12.8">
+  <g id="ICONE">
+    <g>
+      <g>
+        <path d="M0,11l1.8-1.8h.53l-1.85,1.84v-.08l1.85,1.84h-.53L0,11ZM.34,10.8h7.68v.4H.34V10.8Z"/>
+        <path d="M3.28,10.8h7.67v.4H3.28V10.8ZM10.81,10.96v.08l-1.84-1.84h.53l1.79,1.8-1.79,1.8h-.53L10.81,10.96Z"/>
+      </g>
+      <path d="M10.42,6.36H.57V0h9.85V6.36ZM1.07,5.86h8.85V.5H1.07V5.86Z"/>
+    </g>
+  </g>
+</svg>

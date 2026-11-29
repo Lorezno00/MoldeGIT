@@ -1,56 +1,34 @@
 /**
  * ==========================================================================
- * 4 .OTF FONT SLOTS CONFIGURATION
+ * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI
  * ==========================================================================
  */
-const FONT_SLOTS = [
-  {
-    id: 0,
-    label: '01',
-    name: 'Font 01',
-    localPath: './fonts/font-1.otf',
-    fallbackUrl: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/archivoblack/ArchivoBlack-Regular.ttf',
-    fontObj: null
-  },
-  {
-    id: 1,
-    label: '02',
-    name: 'Font 02',
-    localPath: './fonts/font-2.otf',
-    fallbackUrl: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/anton/Anton-Regular.ttf',
-    fontObj: null
-  },
-  {
-    id: 2,
-    label: '03',
-    name: 'Font 03',
-    localPath: './fonts/font-3.otf',
-    fallbackUrl: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/bebasneue/BebasNeue-Regular.ttf',
-    fontObj: null
-  },
-  {
-    id: 3,
-    label: '04',
-    name: 'Font 04',
-    localPath: './fonts/font-4.otf',
-    fallbackUrl: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/abrilfatface/AbrilFatface-Regular.ttf',
-    fontObj: null
-  }
-];
+
+// Default font from your folder tree: ./fonts/ROM/ABC ROM/ABCROMTrial-Black.otf
+const DEFAULT_FONT_ENTRY = {
+  id: 'default-rom-black',
+  name: 'ABCROMTrial-Black.otf',
+  sizeLabel: 'Default',
+  localPath: './fonts/ROM/ABC ROM/ABCROMTrial-Black.otf',
+  fallbackUrl: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/archivoblack/ArchivoBlack-Regular.ttf'
+};
+
+// Dynamic list of loaded font drawers ("Cassetti 3D")
+const fontDrawers = [];
+let activeFontId = null;
 
 // ==========================================================================
 // TYPOGRAPHIC POINTS (`pt`) CONVERSION & RANGES
-// 1 in = 72 pt = 96 px
 // ==========================================================================
 const PT_TO_PX = 96 / 72; // 1.3333333 scene px per pt
 
 const PARAM_RANGES_PT = {
   blockWidth:   { minPt: 50,   maxPt: 250, stepPt: 1 },
-  depth:        { minPt: -350, maxPt: 350, stepPt: 1   },
-  blockSpacing: { minPt: 0,    maxPt: 100,  stepPt: 1   },
-  lineSpacing:  { minPt: 0,    maxPt: 200, stepPt: 1   },
-  strokeWidth:  { minPt: 0.25, maxPt: 5, stepPt: 0.5 },
-  fontSize:     { minPt: 32,   maxPt: 200, stepPt: 1   }
+  depth:        { minPt: -350, maxPt: 350, stepPt: 1 },
+  blockSpacing: { minPt: 0,    maxPt: 100, stepPt: 1 },
+  lineSpacing:  { minPt: 0,    maxPt: 200, stepPt: 1 },
+  strokeWidth:  { minPt: 0.25, maxPt: 5,   stepPt: 0.25 },
+  fontSize:     { minPt: 32,   maxPt: 200, stepPt: 1 }
 };
 
 function ptToScenePx(ptVal) {
@@ -73,18 +51,24 @@ function formatTaperValue(taper) {
   return `${taper}%`;
 }
 
+function formatFileSize(bytes) {
+  if (!bytes || bytes <= 0) return 'OTF';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))}KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+}
+
 const DEFAULT_STATE = {
   text: 'THE QUICK BROWN FOX\nJUMPS OVER THE LAZY DOG',
-  activeFontIndex: 0,
   viewMode: 'orthogonal', // 'orthogonal' | 'perspective'
-  colorMode: 'flat',      // 'flat' | 'grayscale' | 'bw'
+  colorMode: 'flat',      // 'flat' (Outline) | 'grayscale' | 'bw'
   bgMode: 'white',        // 'white' | 'black'
+  exportFormat: 'png',    // 'png' | 'pdf' | 'svg' | 'obj' | 'jpg'
   blockWidth: 112,        // pt
-  depth: 64,              // pt (-250..+250; positive = backward -Z, negative = forward +Z)
-  twist: 0,               // degrees (-180° to +180°)
-  taper: 0,               // -90%..+90%
-  direction: 50,          // degrees (active only in orthogonal view)
-  blockSpacing: 21,       // pt (0 merges adjacent blocks)
+  depth: 64,              // pt
+  twist: 0,               // deg (-180..180)
+  taper: 0,               // % (-90..90)
+  direction: 50,          // deg (0..360)
+  blockSpacing: 21,       // pt
   lineSpacing: 24,        // pt
   strokeWidth: 1.5,       // pt
   fontSize: 112           // pt
@@ -95,25 +79,30 @@ const state = { ...DEFAULT_STATE };
 // ==========================================================================
 // BLENDER-STYLE SELECTION & LOCAL OVERRIDES STATE
 // ==========================================================================
-// Per-character block overrides: Map<charIdx, { blockWidth?, depth?, twist?, taper? }>
 const blockOverrides = new Map();
-
-// Per-solid-piece overrides: Map<"primaryCharIdx:pieceIdx", { widthPt?, depth?, twist?, taper? }>
 const pieceOverrides = new Map();
 
-// Active selection state
 const selection = {
-  mode: 'none',          // 'none' | 'block' | 'piece'
-  blocks: new Set(),     // Set<charIdx>
-  pieces: new Set(),     // Set<"primaryCharIdx:pieceIdx">
-  activeBlock: null,     // number | null
-  activePiece: null      // "primaryCharIdx:pieceIdx" | null
+  mode: 'none', // 'none' | 'block' | 'piece'
+  blocks: new Set(),
+  pieces: new Set(),
+  activeBlock: null,
+  activePiece: null
 };
 
-// Registry of rendered solid piece meshes for raycasting & UI readout
 let pickableMeshes = [];
-const pieceInfoRegistry = new Map();       // "primaryCharIdx:pieceIdx" -> { charIdx, charIndices, pieceIdx, label, baseWidthPt }
-const blockGroupLabelRegistry = new Map(); // charIdx -> { label, charIndices }
+const pieceInfoRegistry = new Map();
+const blockGroupLabelRegistry = new Map();
+
+function getActiveFontObj() {
+  const found = fontDrawers.find((d) => d.id === activeFontId);
+  return found ? found.fontObj : null;
+}
+
+function getActiveFontName() {
+  const found = fontDrawers.find((d) => d.id === activeFontId);
+  return found ? found.name.replace(/\.[^/.]+$/, '') : 'No-Font';
+}
 
 function makePieceKey(charIdx, pieceIdx) {
   return `${charIdx}:${pieceIdx}`;
@@ -132,12 +121,8 @@ function hasActiveSelection() {
 }
 
 function isPieceSelected(charIdx, pieceIdx) {
-  if (selection.mode === 'block') {
-    return selection.blocks.has(charIdx);
-  }
-  if (selection.mode === 'piece') {
-    return selection.pieces.has(makePieceKey(charIdx, pieceIdx));
-  }
+  if (selection.mode === 'block') return selection.blocks.has(charIdx);
+  if (selection.mode === 'piece') return selection.pieces.has(makePieceKey(charIdx, pieceIdx));
   return false;
 }
 
@@ -169,17 +154,13 @@ function selectSingleBlockGroup(charIndices) {
 
 function toggleBlockGroupInSelection(charIndices) {
   const list = Array.isArray(charIndices) && charIndices.length > 0 ? charIndices : [charIndices];
-
   if (selection.mode !== 'block') {
     const nextBlocks = new Set();
     selection.pieces.forEach((k) => {
       const primaryIdx = parsePieceKey(k).charIdx;
       const meta = blockGroupLabelRegistry.get(primaryIdx);
-      if (meta && meta.charIndices) {
-        meta.charIndices.forEach((ci) => nextBlocks.add(ci));
-      } else {
-        nextBlocks.add(primaryIdx);
-      }
+      if (meta && meta.charIndices) meta.charIndices.forEach((ci) => nextBlocks.add(ci));
+      else nextBlocks.add(primaryIdx);
     });
     selection.mode = 'block';
     selection.pieces.clear();
@@ -249,10 +230,6 @@ function togglePieceInSelection(charIdx, pieceIdx) {
   renderScene();
 }
 
-/**
- * Resets ONLY the currently selected blocks or solid pieces back to the active global values,
- * keeping the selection active and never touching the typed text.
- */
 function resetSelectedOverrides() {
   if (!hasActiveSelection()) return;
 
@@ -260,15 +237,11 @@ function resetSelectedOverrides() {
     selection.blocks.forEach((charIdx) => {
       blockOverrides.delete(charIdx);
       for (const key of Array.from(pieceOverrides.keys())) {
-        if (parsePieceKey(key).charIdx === charIdx) {
-          pieceOverrides.delete(key);
-        }
+        if (parsePieceKey(key).charIdx === charIdx) pieceOverrides.delete(key);
       }
     });
   } else if (selection.mode === 'piece') {
-    selection.pieces.forEach((key) => {
-      pieceOverrides.delete(key);
-    });
+    selection.pieces.forEach((key) => pieceOverrides.delete(key));
   }
 
   enforceBlockWidthConstraints();
@@ -278,29 +251,21 @@ function resetSelectedOverrides() {
 function pruneStaleOverrides() {
   const maxLen = state.text.length;
   for (const charIdx of Array.from(blockOverrides.keys())) {
-    if (charIdx >= maxLen || /\s/.test(state.text[charIdx])) {
-      blockOverrides.delete(charIdx);
-    }
+    if (charIdx >= maxLen || /\s/.test(state.text[charIdx])) blockOverrides.delete(charIdx);
   }
   for (const key of Array.from(pieceOverrides.keys())) {
     const { charIdx } = parsePieceKey(key);
-    if (charIdx >= maxLen || /\s/.test(state.text[charIdx])) {
-      pieceOverrides.delete(key);
-    }
+    if (charIdx >= maxLen || /\s/.test(state.text[charIdx])) pieceOverrides.delete(key);
   }
   if (selection.mode === 'block') {
     for (const charIdx of Array.from(selection.blocks)) {
-      if (charIdx >= maxLen || /\s/.test(state.text[charIdx])) {
-        selection.blocks.delete(charIdx);
-      }
+      if (charIdx >= maxLen || /\s/.test(state.text[charIdx])) selection.blocks.delete(charIdx);
     }
     if (selection.blocks.size === 0) clearSelection(false);
   } else if (selection.mode === 'piece') {
     for (const key of Array.from(selection.pieces)) {
       const { charIdx } = parsePieceKey(key);
-      if (charIdx >= maxLen || /\s/.test(state.text[charIdx])) {
-        selection.pieces.delete(key);
-      }
+      if (charIdx >= maxLen || /\s/.test(state.text[charIdx])) selection.pieces.delete(key);
     }
     if (selection.pieces.size === 0) clearSelection(false);
   }
@@ -360,49 +325,74 @@ function applyLocalParamChange(paramName, value) {
   }
 }
 
-// Blinking cube cursor state
 let cursorBlinkVisible = true;
 let cursorBlinkTimer = null;
 let activeCursorGroup = null;
 
-// Caches for font metrics and boolean glyph profiles
 const fontMetricsCache = new Map();
 const glyphBooleanCache = new Map();
 
 // ==========================================================================
-// DOM REFERENCES
+// DOM REFERENCES (MATCHING YOUR EXACT HTML IDs & CLASSES)
 // ==========================================================================
 const stageEl = document.getElementById('stageContainer');
+const deckPanelEl = document.getElementById('deckPanel');
+const deckResizerEl = document.getElementById('deckResizer');
 const hiddenTextInputEl = document.getElementById('hiddenTextInput');
 const emptyCanvasHintEl = document.getElementById('emptyCanvasHint');
 const hudEl = document.getElementById('stageHud');
 const navHintEl = document.getElementById('navHint');
-const fontSelectorEl = document.getElementById('fontSelector');
-const directionRowEl = document.getElementById('directionRow');
-const paramScopeBadgeEl = document.getElementById('paramScopeBadge');
-const btnClearSelectionEl = document.getElementById('btnClearSelection');
-const btnToggleTypingEl = document.getElementById('btnToggleTyping');
-const btnResetParamsEl = document.getElementById('btnResetParams');
 
-const paramWidthEl = document.getElementById('paramWidth');
-const paramDepthEl = document.getElementById('paramDepth');
-const paramTwistEl = document.getElementById('paramTwist');
-const paramTaperEl = document.getElementById('paramTaper');
-const paramDirectionEl = document.getElementById('paramDirection');
-const paramSpacingEl = document.getElementById('paramSpacing');
-const paramLineSpacingEl = document.getElementById('paramLineSpacing');
-const paramStrokeEl = document.getElementById('paramStroke');
-const paramSizeEl = document.getElementById('paramSize');
+// Section 1: Font Dropzone & 3D Drawers
+const fontDropWellEl = document.getElementById('fontDropWell');
+const fontDrawersListEl = document.getElementById('fontDrawersList');
+const fontFileInputEl = document.getElementById('fontFileInput');
 
-const valWidthEl = document.getElementById('valWidth');
-const valDepthEl = document.getElementById('valDepth');
-const valTwistEl = document.getElementById('valTwist');
-const valTaperEl = document.getElementById('valTaper');
-const valDirectionEl = document.getElementById('valDirection');
+// Section 2 & 3: Custom 3D Cube Slider Tracks & Value Labels
+const trackEls = {
+  fontSize:     document.querySelector('.h-cube-track[data-param="fontSize"]'),
+  blockSpacing: document.querySelector('.h-cube-track[data-param="blockSpacing"]'),
+  lineSpacing:  document.querySelector('.h-cube-track[data-param="lineSpacing"]'),
+  strokeWidth:  document.querySelector('.h-cube-track[data-param="strokeWidth"]'),
+  blockWidth:   document.querySelector('.v-cube-track[data-param="blockWidth"]'),
+  depth:        document.querySelector('.v-cube-track[data-param="depth"]'),
+  taper:        document.querySelector('.v-cube-track[data-param="taper"]'),
+  twist:        document.querySelector('.v-cube-track[data-param="twist"]')
+};
+
+const valSizeEl = document.getElementById('valSize');
 const valSpacingEl = document.getElementById('valSpacing');
 const valLineSpacingEl = document.getElementById('valLineSpacing');
 const valStrokeEl = document.getElementById('valStroke');
-const valSizeEl = document.getElementById('valSize');
+
+const valWidthEl = document.getElementById('valWidth');
+const valDepthEl = document.getElementById('valDepth');
+const valTaperEl = document.getElementById('valTaper');
+const valTwistEl = document.getElementById('valTwist');
+
+// Section 4: View Elevator (4a) & Hinged Brick Direction Dial (4b)
+const elevatorSwitchEl = document.getElementById('elevatorSwitch');
+const btnViewOrthoEl = document.getElementById('btnViewOrtho');
+const btnViewPerspEl = document.getElementById('btnViewPersp');
+const directionDialEl = document.getElementById('directionDial');
+const hingedBrickPivotEl = document.getElementById('hingedBrickPivot');
+const valDirectionEl = document.getElementById('valDirection');
+
+// Section 5: Aspect Latching Buttons
+const aspectButtons = document.querySelectorAll('#aspectControls .latch-row');
+
+// Section 6: Export Big Button & Format Latching Buttons
+const btnExportEl = document.getElementById('btnExport');
+const exportFormatButtons = document.querySelectorAll('#exportFormatControls .format-latch');
+
+// Top-bar Secondary Cube Buttons
+const paramScopeBadgeEl = document.getElementById('paramScopeBadge');
+const btnClearSelectionEl = document.getElementById('btnClearSelection');
+const btnToggleTypingEl = document.getElementById('btnToggleTyping');
+const btnToggleBgEl = document.getElementById('btnToggleBg');
+const bgBtnLabelEl = document.getElementById('bgBtnLabel');
+const btnResetViewEl = document.getElementById('btnResetView');
+const btnResetParamsEl = document.getElementById('btnResetParams');
 
 // ==========================================================================
 // THREE.JS SCENE & SOLID-OCCLUDED UNIFORM LINE SHADERS
@@ -522,11 +512,13 @@ const selectedLineMaterial = new THREE.ShaderMaterial({
   depthWrite: false
 });
 
-function applyBackgroundTheme() {
+/**
+ * Synchronizes canvas colors AND body classes (`aspect-outline`, `aspect-grayscale`, `aspect-bw`, `bg-black`)
+ */
+function applyVisualThemeAndAspect() {
   const isBlack = state.bgMode === 'black';
   const isBW = state.colorMode === 'bw';
   const bgHex = isBlack ? 0x000000 : 0xffffff;
-  // Pure #000000 / #ffffff strokes in B&W so solid shadows merge cleanly without inner seams
   const strokeHex = isBW
     ? (isBlack ? 0xffffff : 0x000000)
     : (isBlack ? 0xeeeeee : 0x111111);
@@ -534,7 +526,23 @@ function applyBackgroundTheme() {
   renderer.setClearColor(bgHex, 1);
   scene.background.setHex(bgHex);
   sharedLineMaterial.uniforms.uColor.value.setHex(strokeHex);
+
   stageEl.classList.toggle('bg-black', isBlack);
+  document.body.classList.toggle('bg-black', isBlack);
+  document.body.classList.toggle('bg-white', !isBlack);
+
+  document.body.classList.remove('aspect-outline', 'aspect-grayscale', 'aspect-bw');
+  if (state.colorMode === 'grayscale') {
+    document.body.classList.add('aspect-grayscale');
+  } else if (state.colorMode === 'bw') {
+    document.body.classList.add('aspect-bw');
+  } else {
+    document.body.classList.add('aspect-outline');
+  }
+
+  if (bgBtnLabelEl) {
+    bgBtnLabelEl.textContent = isBlack ? 'BG: Black' : 'BG: White';
+  }
 }
 
 function updateSelectionMaterials() {
@@ -632,7 +640,6 @@ function resetCameraRig() {
   cameraRig.orthoPanX = 0;
   cameraRig.orthoPanY = 0;
   cameraRig.orthoZoom = 1;
-
   cameraRig.target.set(0, 0, -ptToScenePx(state.depth) * 0.5);
   cameraRig.radius = 780;
   cameraRig.theta = 0.42;
@@ -640,7 +647,7 @@ function resetCameraRig() {
 }
 
 // ==========================================================================
-// .OTF FONT LOADING
+// 1. FONT DRAG & DROP + 3D DRAWERS ("CASSETTI 3D")
 // ==========================================================================
 function loadFontFromUrl(url) {
   return new Promise((resolve, reject) => {
@@ -651,34 +658,542 @@ function loadFontFromUrl(url) {
   });
 }
 
-async function initFontSlot(slot) {
+async function initDefaultFont() {
+  let loadedObj = null;
   try {
-    slot.fontObj = await loadFontFromUrl(slot.localPath);
-    const psName = slot.fontObj.names?.fontFamily?.en;
-    if (psName) slot.name = psName;
+    loadedObj = await loadFontFromUrl(DEFAULT_FONT_ENTRY.localPath);
   } catch (_) {
     try {
-      slot.fontObj = await loadFontFromUrl(slot.fallbackUrl);
+      loadedObj = await loadFontFromUrl(DEFAULT_FONT_ENTRY.fallbackUrl);
     } catch (err) {
-      console.error(`Failed to load font slot ${slot.label}:`, err);
+      console.error('Failed to load default font:', err);
     }
+  }
+
+  if (loadedObj) {
+    fontDrawers.push({
+      id: DEFAULT_FONT_ENTRY.id,
+      name: DEFAULT_FONT_ENTRY.name,
+      sizeLabel: DEFAULT_FONT_ENTRY.sizeLabel,
+      fontObj: loadedObj
+    });
+    activeFontId = DEFAULT_FONT_ENTRY.id;
+  }
+  renderFontDrawers();
+}
+
+async function addUploadedFontFiles(fileList) {
+  if (!fileList || fileList.length === 0) return;
+
+  for (const file of Array.from(fileList)) {
+    if (!/\.(otf|ttf|woff)$/i.test(file.name)) continue;
+    try {
+      const buffer = await file.arrayBuffer();
+      const parsedFont = opentype.parse(buffer);
+      const id = `font-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      fontDrawers.unshift({
+        id,
+        name: file.name,
+        sizeLabel: formatFileSize(file.size),
+        fontObj: parsedFont
+      });
+      activeFontId = id;
+    } catch (err) {
+      console.warn(`Invalid font file skipped: ${file.name}`, err);
+    }
+  }
+
+  fontMetricsCache.clear();
+  glyphBooleanCache.clear();
+  renderFontDrawers();
+  enforceBlockWidthConstraints();
+  rebuildScene();
+}
+
+function selectFontDrawer(id) {
+  if (activeFontId === id) return;
+  activeFontId = id;
+  renderFontDrawers();
+  enforceBlockWidthConstraints();
+  rebuildScene();
+}
+
+function removeFontDrawer(id) {
+  const idx = fontDrawers.findIndex((d) => d.id === id);
+  if (idx === -1) return;
+  fontDrawers.splice(idx, 1);
+
+  if (activeFontId === id) {
+    activeFontId = fontDrawers.length > 0 ? fontDrawers[0].id : null;
+  }
+
+  renderFontDrawers();
+  enforceBlockWidthConstraints();
+  rebuildScene();
+}
+
+function renderFontDrawers() {
+  if (!fontDrawersListEl) return;
+  fontDrawersListEl.innerHTML = '';
+
+  fontDrawers.forEach((drawer) => {
+    const isActive = drawer.id === activeFontId;
+    const item = document.createElement('div');
+    item.className = `font-drawer-3d ${isActive ? 'active' : ''}`;
+    item.title = `${drawer.name} (${drawer.sizeLabel})`;
+
+    const face = document.createElement('div');
+    face.className = 'drawer-face';
+
+    const glyphSpan = document.createElement('span');
+    glyphSpan.className = 'drawer-glyph';
+    glyphSpan.textContent = 'T';
+
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'drawer-title';
+    titleSpan.textContent = `${drawer.name} - ${drawer.sizeLabel}`;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'drawer-close';
+    closeBtn.setAttribute('aria-label', `Remove ${drawer.name}`);
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeFontDrawer(drawer.id);
+    });
+
+    face.append(glyphSpan, titleSpan, closeBtn);
+
+    const rightFace = document.createElement('span');
+    rightFace.className = 'drawer-right';
+
+    const bottomFace = document.createElement('span');
+    bottomFace.className = 'drawer-bottom';
+
+    item.append(face, rightFace, bottomFace);
+    item.addEventListener('click', () => selectFontDrawer(drawer.id));
+
+    fontDrawersListEl.appendChild(item);
+  });
+}
+
+function initFontDropZone() {
+  if (!fontDropWellEl) return;
+
+  ['dragenter', 'dragover'].forEach((evtName) => {
+    fontDropWellEl.addEventListener(evtName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fontDropWellEl.classList.add('drag-over');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((evtName) => {
+    fontDropWellEl.addEventListener(evtName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fontDropWellEl.classList.remove('drag-over');
+    });
+  });
+
+  fontDropWellEl.addEventListener('drop', (e) => {
+    const files = e.dataTransfer?.files;
+    if (files && files.length > 0) {
+      addUploadedFontFiles(files);
+    }
+  });
+
+  if (fontFileInputEl) {
+    fontFileInputEl.addEventListener('change', (e) => {
+      addUploadedFontFiles(e.target.files);
+      fontFileInputEl.value = '';
+    });
   }
 }
 
-async function handleLocalOtfUpload(slotIndex, file) {
-  if (!file) return;
-  const buffer = await file.arrayBuffer();
-  try {
-    const parsedFont = opentype.parse(buffer);
-    FONT_SLOTS[slotIndex].fontObj = parsedFont;
-    FONT_SLOTS[slotIndex].name = file.name.replace(/\.[^/.]+$/, '');
-    fontMetricsCache.clear();
-    glyphBooleanCache.clear();
-    renderFontButtons();
-    selectFont(slotIndex);
-  } catch (err) {
-    alert('The selected file is not a valid .otf / .ttf font.');
+// ==========================================================================
+// RESIZABLE BOTTOM CONSOLE HEIGHT
+// ==========================================================================
+function initPanelHeightResizer() {
+  if (!deckResizerEl || !deckPanelEl) return;
+
+  let isDragging = false;
+  let startY = 0;
+  let startHeight = 0;
+
+  deckResizerEl.addEventListener('pointerdown', (e) => {
+    isDragging = true;
+    startY = e.clientY;
+    startHeight = deckPanelEl.getBoundingClientRect().height;
+    deckPanelEl.classList.add('resizing');
+    deckResizerEl.setPointerCapture(e.pointerId);
+    document.body.style.cursor = 'ns-resize';
+  });
+
+  deckResizerEl.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const deltaY = startY - e.clientY;
+    const minH = 195;
+    const maxH = Math.max(250, Math.floor(window.innerHeight * 0.62));
+    const nextH = Math.min(maxH, Math.max(minH, startHeight + deltaY));
+    deckPanelEl.style.height = `${nextH}px`;
+    updateAll3DSliderThumbs();
+    handleResize();
+  });
+
+  const stopDrag = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    deckPanelEl.classList.remove('resizing');
+    document.body.style.cursor = '';
+    updateAll3DSliderThumbs();
+    handleResize();
+  };
+
+  deckResizerEl.addEventListener('pointerup', stopDrag);
+  deckResizerEl.addEventListener('pointercancel', stopDrag);
+}
+
+// ==========================================================================
+// INTERACTIVE 3D CUBE SLIDERS (HORIZONTAL `.h-cube-track` & VERTICAL `.v-cube-track`)
+// ==========================================================================
+function getSliderSpec(paramName) {
+  switch (paramName) {
+    case 'fontSize':
+      return {
+        orientation: 'horizontal',
+        min: PARAM_RANGES_PT.fontSize.minPt,
+        max: PARAM_RANGES_PT.fontSize.maxPt,
+        step: PARAM_RANGES_PT.fontSize.stepPt,
+        get: () => state.fontSize,
+        set: (v) => {
+          state.fontSize = v;
+          if (valSizeEl) valSizeEl.textContent = formatPt(v, false);
+          enforceBlockWidthConstraints();
+          rebuildScene();
+        }
+      };
+    case 'blockSpacing':
+      return {
+        orientation: 'horizontal',
+        min: PARAM_RANGES_PT.blockSpacing.minPt,
+        max: PARAM_RANGES_PT.blockSpacing.maxPt,
+        step: PARAM_RANGES_PT.blockSpacing.stepPt,
+        get: () => state.blockSpacing,
+        set: (v) => {
+          state.blockSpacing = v <= 0.0001 ? 0 : v;
+          if (valSpacingEl) valSpacingEl.textContent = formatPt(state.blockSpacing, false);
+          rebuildScene();
+        }
+      };
+    case 'lineSpacing':
+      return {
+        orientation: 'horizontal',
+        min: PARAM_RANGES_PT.lineSpacing.minPt,
+        max: PARAM_RANGES_PT.lineSpacing.maxPt,
+        step: PARAM_RANGES_PT.lineSpacing.stepPt,
+        get: () => state.lineSpacing,
+        set: (v) => {
+          state.lineSpacing = v <= 0.0001 ? 0 : v;
+          if (valLineSpacingEl) valLineSpacingEl.textContent = formatPt(state.lineSpacing, false);
+          rebuildScene();
+        }
+      };
+    case 'strokeWidth':
+      return {
+        orientation: 'horizontal',
+        min: PARAM_RANGES_PT.strokeWidth.minPt,
+        max: PARAM_RANGES_PT.strokeWidth.maxPt,
+        step: PARAM_RANGES_PT.strokeWidth.stepPt,
+        get: () => state.strokeWidth,
+        set: (v) => {
+          state.strokeWidth = Math.min(PARAM_RANGES_PT.strokeWidth.maxPt, v);
+          if (valStrokeEl) valStrokeEl.textContent = formatPt(state.strokeWidth, true);
+          renderScene();
+        }
+      };
+    case 'blockWidth':
+      return {
+        orientation: 'vertical',
+        min: PARAM_RANGES_PT.blockWidth.minPt,
+        max: PARAM_RANGES_PT.blockWidth.maxPt,
+        step: PARAM_RANGES_PT.blockWidth.stepPt,
+        get: () => {
+          if (selection.mode === 'block' && selection.activeBlock !== null) {
+            return getEffectiveBlockParams(selection.activeBlock).blockWidth;
+          }
+          if (selection.mode === 'piece' && selection.activePiece !== null) {
+            const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
+            return getEffectivePieceParams(charIdx, pieceIdx).widthPt;
+          }
+          return state.blockWidth;
+        },
+        set: (v) => {
+          const valPt = Math.max(PARAM_RANGES_PT.blockWidth.minPt, v);
+          if (hasActiveSelection()) applyLocalParamChange('blockWidth', valPt);
+          else state.blockWidth = valPt;
+          if (valWidthEl) valWidthEl.textContent = formatPt(valPt, false);
+          rebuildScene();
+        }
+      };
+    case 'depth':
+      return {
+        orientation: 'vertical',
+        min: PARAM_RANGES_PT.depth.minPt,
+        max: PARAM_RANGES_PT.depth.maxPt,
+        step: PARAM_RANGES_PT.depth.stepPt,
+        get: () => {
+          if (selection.mode === 'block' && selection.activeBlock !== null) {
+            return getEffectiveBlockParams(selection.activeBlock).depth;
+          }
+          if (selection.mode === 'piece' && selection.activePiece !== null) {
+            const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
+            return getEffectivePieceParams(charIdx, pieceIdx).depth;
+          }
+          return state.depth;
+        },
+        set: (v) => {
+          const valPt = Math.abs(v) <= 0.0001 ? 0 : v;
+          if (hasActiveSelection()) applyLocalParamChange('depth', valPt);
+          else state.depth = valPt;
+          if (valDepthEl) valDepthEl.textContent = formatPt(valPt, false);
+          rebuildScene();
+        }
+      };
+    case 'taper':
+      return {
+        orientation: 'vertical',
+        min: -90,
+        max: 90,
+        step: 1,
+        get: () => {
+          if (selection.mode === 'block' && selection.activeBlock !== null) {
+            return getEffectiveBlockParams(selection.activeBlock).taper;
+          }
+          if (selection.mode === 'piece' && selection.activePiece !== null) {
+            const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
+            return getEffectivePieceParams(charIdx, pieceIdx).taper;
+          }
+          return state.taper;
+        },
+        set: (v) => {
+          const valPct = Math.round(v);
+          if (hasActiveSelection()) applyLocalParamChange('taper', valPct);
+          else state.taper = valPct;
+          if (valTaperEl) valTaperEl.textContent = formatTaperValue(valPct);
+          rebuildScene();
+        }
+      };
+    case 'twist':
+      return {
+        orientation: 'vertical',
+        min: -180,
+        max: 180,
+        step: 1,
+        get: () => {
+          if (selection.mode === 'block' && selection.activeBlock !== null) {
+            return getEffectiveBlockParams(selection.activeBlock).twist;
+          }
+          if (selection.mode === 'piece' && selection.activePiece !== null) {
+            const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
+            return getEffectivePieceParams(charIdx, pieceIdx).twist;
+          }
+          return state.twist;
+        },
+        set: (v) => {
+          const valDeg = Math.round(v);
+          if (hasActiveSelection()) applyLocalParamChange('twist', valDeg);
+          else state.twist = valDeg;
+          if (valTwistEl) valTwistEl.textContent = `${valDeg}°`;
+          rebuildScene();
+        }
+      };
+    default:
+      return null;
   }
+}
+
+function positionCubeThumb(paramName) {
+  const trackEl = trackEls[paramName];
+  const spec = getSliderSpec(paramName);
+  if (!trackEl || !spec) return;
+
+  const thumb = trackEl.querySelector('.cube-thumb');
+  if (!thumb) return;
+
+  const val = spec.get();
+  const ratio = spec.max > spec.min ? Math.min(1, Math.max(0, (val - spec.min) / (spec.max - spec.min))) : 0;
+
+  if (spec.orientation === 'horizontal') {
+    const travel = Math.max(1, trackEl.clientWidth - 18);
+    thumb.style.left = `${ratio * travel}px`;
+  } else {
+    // Bottom = min, Top = max
+    const travel = Math.max(1, trackEl.clientHeight - 18);
+    thumb.style.top = `${(1 - ratio) * travel}px`;
+  }
+}
+
+function updateAll3DSliderThumbs() {
+  Object.keys(trackEls).forEach(positionCubeThumb);
+}
+
+function initCustom3DSliders() {
+  Object.entries(trackEls).forEach(([paramName, trackEl]) => {
+    if (!trackEl) return;
+    const thumb = trackEl.querySelector('.cube-thumb');
+    let isDragging = false;
+
+    const applyPointerPosition = (clientX, clientY) => {
+      const spec = getSliderSpec(paramName);
+      if (!spec) return;
+
+      const rect = trackEl.getBoundingClientRect();
+      let ratio = 0;
+
+      if (spec.orientation === 'horizontal') {
+        const travel = Math.max(1, rect.width - 18);
+        const relX = clientX - rect.left - 7;
+        ratio = Math.min(1, Math.max(0, relX / travel));
+      } else {
+        const travel = Math.max(1, rect.height - 18);
+        const relY = clientY - rect.top - 7;
+        ratio = 1 - Math.min(1, Math.max(0, relY / travel));
+      }
+
+      const rawVal = spec.min + ratio * (spec.max - spec.min);
+      const stepped = Math.round(rawVal / spec.step) * spec.step;
+      const clamped = Math.min(spec.max, Math.max(spec.min, Number(stepped.toFixed(4))));
+
+      spec.set(clamped);
+      positionCubeThumb(paramName);
+    };
+
+    trackEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      isDragging = true;
+      trackEl.setPointerCapture(e.pointerId);
+      applyPointerPosition(e.clientX, e.clientY);
+    });
+
+    trackEl.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      applyPointerPosition(e.clientX, e.clientY);
+    });
+
+    const stopDrag = () => {
+      isDragging = false;
+    };
+
+    trackEl.addEventListener('pointerup', stopDrag);
+    trackEl.addEventListener('pointercancel', stopDrag);
+
+    // Keyboard accessibility on each 3D cube thumb
+    if (thumb) {
+      thumb.addEventListener('keydown', (e) => {
+        const spec = getSliderSpec(paramName);
+        if (!spec) return;
+
+        let dir = 0;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') dir = 1;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') dir = -1;
+        else return;
+
+        e.preventDefault();
+        const mult = e.shiftKey ? 10 : 1;
+        const next = Math.min(spec.max, Math.max(spec.min, spec.get() + dir * spec.step * mult));
+        spec.set(Number(next.toFixed(4)));
+        positionCubeThumb(paramName);
+      });
+    }
+  });
+}
+
+// ==========================================================================
+// 4B. CLOCKWISE 360° HINGED BRICK ROTARY KNOB WITH 45° MAGNETIC SNAP
+// ==========================================================================
+const SNAP_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315, 360];
+const SNAP_THRESHOLD_DEG = 5.5;
+
+function updateDirectionBrickVisual() {
+  if (!directionDialEl || !hingedBrickPivotEl) return;
+
+  const isOrtho = state.viewMode === 'orthogonal';
+  directionDialEl.classList.toggle('is-flattened', !isOrtho);
+  directionDialEl.setAttribute('aria-disabled', String(!isOrtho));
+
+  hingedBrickPivotEl.style.transform = `rotate(${state.direction}deg)`;
+  if (valDirectionEl) {
+    valDirectionEl.textContent = `${Math.round(state.direction)}°`;
+  }
+}
+
+function initDirectionRotaryKnob() {
+  if (!directionDialEl) return;
+
+  let isRotating = false;
+
+  const computeAngleFromPointer = (clientX, clientY, disableSnap = false) => {
+    const rect = directionDialEl.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+
+    let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    if (deg < 0) deg += 360;
+
+    if (!disableSnap) {
+      for (const snap of SNAP_ANGLES) {
+        if (Math.abs(deg - snap) <= SNAP_THRESHOLD_DEG) {
+          deg = snap === 360 ? 0 : snap;
+          break;
+        }
+      }
+    }
+
+    return Math.round(deg) % 360;
+  };
+
+  directionDialEl.addEventListener('pointerdown', (e) => {
+    if (state.viewMode !== 'orthogonal') return;
+    e.preventDefault();
+    isRotating = true;
+    directionDialEl.setPointerCapture(e.pointerId);
+    state.direction = computeAngleFromPointer(e.clientX, e.clientY, e.altKey);
+    updateDirectionBrickVisual();
+    renderScene();
+  });
+
+  directionDialEl.addEventListener('pointermove', (e) => {
+    if (!isRotating || state.viewMode !== 'orthogonal') return;
+    state.direction = computeAngleFromPointer(e.clientX, e.clientY, e.altKey);
+    updateDirectionBrickVisual();
+    renderScene();
+  });
+
+  const endRotate = () => {
+    isRotating = false;
+  };
+
+  directionDialEl.addEventListener('pointerup', endRotate);
+  directionDialEl.addEventListener('pointercancel', endRotate);
+
+  directionDialEl.addEventListener('keydown', (e) => {
+    if (state.viewMode !== 'orthogonal') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      state.direction = (state.direction + (e.shiftKey ? 45 : 5)) % 360;
+      updateDirectionBrickVisual();
+      renderScene();
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      state.direction = (state.direction - (e.shiftKey ? 45 : 5) + 360) % 360;
+      updateDirectionBrickVisual();
+      renderScene();
+    }
+  });
 }
 
 // ==========================================================================
@@ -797,7 +1312,7 @@ function measureRingCrownThickness(font, char, fontSizePx) {
 }
 
 function getFontBlockMetrics(font, fontSizePx) {
-  const cacheKey = `${FONT_SLOTS[state.activeFontIndex].name}|${fontSizePx.toFixed(2)}`;
+  const cacheKey = `${activeFontId}|${fontSizePx.toFixed(2)}`;
   if (fontMetricsCache.has(cacheKey)) {
     return fontMetricsCache.get(cacheKey);
   }
@@ -896,7 +1411,7 @@ function getGlyphInkWidthClipper(font, char, fontSizePx, metrics) {
 }
 
 function getMinBlockWidthPtForChars(chars) {
-  const activeFont = FONT_SLOTS[state.activeFontIndex].fontObj;
+  const activeFont = getActiveFontObj();
   if (!activeFont) return 45;
 
   const fontSizePx = ptToScenePx(state.fontSize);
@@ -957,8 +1472,8 @@ function enforceBlockWidthConstraints() {
   PARAM_RANGES_PT.blockWidth.minPt = sliderMinPt;
   PARAM_RANGES_PT.blockWidth.maxPt = maxPt;
 
-  configureSlider(paramWidthEl, PARAM_RANGES_PT.blockWidth, displayWidthPt);
-  valWidthEl.textContent = formatPt(displayWidthPt, false);
+  if (valWidthEl) valWidthEl.textContent = formatPt(displayWidthPt, false);
+  positionCubeThumb('blockWidth');
 }
 
 function cleanRing(ring) {
@@ -1060,8 +1575,7 @@ function computeRingBounds2D(ring) {
 }
 
 function getGlyphNegativeProfile(font, char, fontSizePx, blockWidthPx) {
-  const fontName = FONT_SLOTS[state.activeFontIndex].name;
-  const cacheKey = `${fontName}|${char}|${fontSizePx.toFixed(2)}|${blockWidthPx.toFixed(2)}`;
+  const cacheKey = `${activeFontId}|${char}|${fontSizePx.toFixed(2)}|${blockWidthPx.toFixed(2)}`;
   if (glyphBooleanCache.has(cacheKey)) {
     return glyphBooleanCache.get(cacheKey);
   }
@@ -1165,14 +1679,8 @@ function getGlyphNegativeProfile(font, char, fontSizePx, blockWidthPx) {
   return result;
 }
 
-/**
- * Boolean-unions a contiguous run of adjacent glyph blocks when Block Spacing is 0pt,
- * removing internal seams and fusing them into a single solid structure.
- */
 function mergeProfileRun(run) {
-  if (run.length === 1) {
-    return run[0];
-  }
+  if (run.length === 1) return run[0];
 
   const runOffsets = [];
   let totalWidth = 0;
@@ -1271,14 +1779,13 @@ function coalesceLineProfiles(profiles, spacingPt) {
 }
 
 // ==========================================================================
-// 3D SOLID GEOMETRY CONSTRUCTION (BIDIRECTIONAL DEPTH + PER-PIECE TRANSFORMS)
+// 3D SOLID GEOMETRY CONSTRUCTION
 // ==========================================================================
 function evalTransformedPoint(x, y, t, cx, cy, depthPx, frontScale, backScale, twistRad, scaleX = 1) {
   const scale = frontScale + (backScale - frontScale) * t;
   const angle = twistRad * t;
   const dx = (x - cx) * scaleX * scale;
   const dy = (y - cy) * scale;
-  // Positive depthPx extrudes backward (-Z); negative depthPx extrudes forward (+Z)
   const z = -t * depthPx;
 
   if (Math.abs(angle) < 1e-7) {
@@ -1316,10 +1823,6 @@ function normalizeVec3(ax, ay, az) {
   return [ax / len, ay / len, az / len];
 }
 
-/**
- * Computes face shading across 'flat', high-contrast 'grayscale', and pure solid-shadow 'bw'.
- * On a black background, both grayscale and B&W are the exact tonal negative (1.0 - tone) of white background.
- */
 function computeFaceShade(nx, ny, nz, faceType = 'wall') {
   const isDarkBg = state.bgMode === 'black';
 
@@ -1334,7 +1837,6 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
   const dot = (nx * lx + ny * ly + nz * lz) / len;
 
   if (state.colorMode === 'bw') {
-    // High-contrast pure black & white with solid filled shadows
     let tone;
     if (faceType === 'front') {
       tone = 1.0;
@@ -1347,7 +1849,6 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
     return [tone, tone, tone];
   }
 
-  // High-contrast grayscale mode
   let tone;
   if (faceType === 'front') {
     tone = 1.0;
@@ -1355,7 +1856,6 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
     tone = 0.06;
   } else {
     const normalized = Math.max(0, Math.min(1, (dot + 1) * 0.5));
-    // Strong S-curve for deep shadow separation and crisp highlights
     const sCurve =
       normalized < 0.5
         ? 2 * normalized * normalized
@@ -1371,9 +1871,6 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
   return [tone, tone, tone];
 }
 
-/**
- * Builds an individual selectable solid piece (outer block body, merged word body, or isolated counter island).
- */
 function buildSinglePieceMeshGroup(piece, blockWidthPx, blockHeightPx, posX, posY, primaryCharIdx, charIndices, pieceIdx) {
   const group = new THREE.Group();
   group.position.set(posX, posY, 0);
@@ -1650,9 +2147,6 @@ function buildSinglePieceMeshGroup(piece, blockWidthPx, blockHeightPx, posX, pos
   return group;
 }
 
-/**
- * Builds the blinking cube indicator matching full letter block height.
- */
 function buildCursorCubeGroup(cubeSize, posX, posY, posZ, depthPx) {
   const group = new THREE.Group();
   group.position.set(posX, posY, posZ);
@@ -1807,6 +2301,7 @@ function updateDynamicVisibleEdges() {
           segments.push(a[0], a[1], a[2], b[0], b[1], b[2]);
         }
       }
+      linesMesh.userData.lastVisibleSegments = segments;
       populateUniformLinesGeometry(linesMesh.geometry, segments);
       return;
     }
@@ -1838,7 +2333,7 @@ function updateDynamicVisibleEdges() {
         cornerRightNormals
       } = ringOutlineData[r];
 
-      // 1. Cap 0 perimeter & hole rings (z = 0)
+      // 1. Cap 0 perimeter & hole rings
       const cap0Ring = sliceRings[0];
       const cap0RightN = cornerRightNormals[0];
       const cap0LeftN = cornerLeftNormals[0];
@@ -1869,7 +2364,7 @@ function updateDynamicVisibleEdges() {
         }
       }
 
-      // 2. Cap 1 perimeter & hole rings (z = -depthPx)
+      // 2. Cap 1 perimeter & hole rings
       const cap1Ring = sliceRings[numSlices];
       const cap1RightN = cornerRightNormals[numSlices];
       const cap1LeftN = cornerLeftNormals[numSlices];
@@ -1900,7 +2395,7 @@ function updateDynamicVisibleEdges() {
         }
       }
 
-      // 3. Continuous sharp helical corner chains
+      // 3. Sharp helical corner chains
       for (let i = 0; i < m; i++) {
         if (!isCornerVertex[i]) continue;
 
@@ -1935,7 +2430,7 @@ function updateDynamicVisibleEdges() {
         }
       }
 
-      // 4. Continuous interpolated silhouette curve (d = 0) across curved/twisted quads
+      // 4. Interpolated silhouette curves
       for (let s = 0; s < numSlices; s++) {
         const currRing = sliceRings[s];
         const nextRing = sliceRings[s + 1];
@@ -2000,6 +2495,7 @@ function updateDynamicVisibleEdges() {
       }
     }
 
+    linesMesh.userData.lastVisibleSegments = segments;
     populateUniformLinesGeometry(linesMesh.geometry, segments);
   });
 }
@@ -2012,6 +2508,7 @@ function isCanvasTypingActive() {
 }
 
 function updateEmptyCanvasHint() {
+  if (!emptyCanvasHintEl) return;
   const showHint = state.text.length === 0 && !isCanvasTypingActive();
   emptyCanvasHintEl.classList.toggle('hidden', !showHint);
 }
@@ -2048,7 +2545,7 @@ function rebuildScene() {
 
   updateEmptyCanvasHint();
 
-  const activeFont = FONT_SLOTS[state.activeFontIndex].fontObj;
+  const activeFont = getActiveFontObj();
   if (!activeFont) {
     renderScene();
     return;
@@ -2269,7 +2766,11 @@ function getSelectionSummaryLabel() {
   if (selection.mode === 'block' && selection.blocks.size > 0) {
     const firstIdx = Array.from(selection.blocks)[0];
     const meta = blockGroupLabelRegistry.get(firstIdx);
-    if (meta && meta.charIndices.length === selection.blocks.size && meta.charIndices.every((i) => selection.blocks.has(i))) {
+    if (
+      meta &&
+      meta.charIndices.length === selection.blocks.size &&
+      meta.charIndices.every((i) => selection.blocks.has(i))
+    ) {
       return `BLOCK "${meta.label}"`;
     }
     return `${selection.blocks.size} BLOCKS`;
@@ -2309,42 +2810,261 @@ function renderScene() {
   const activeCamera = state.viewMode === 'orthogonal' ? orthoCamera : perspCamera;
   renderer.render(scene, activeCamera);
 
-  const fontName = FONT_SLOTS[state.activeFontIndex].name.toUpperCase();
-  const modeLabel = state.viewMode === 'orthogonal' ? 'ORTHOGONAL' : '3D PERSPECTIVE';
+  if (hudEl) {
+    const fontName = getActiveFontName().toUpperCase();
+    const modeLabel = state.viewMode === 'orthogonal' ? 'ORTHOGONAL' : '3D PERSPECTIVE';
 
-  let activeW = state.blockWidth;
-  let activeD = state.depth;
-  let activeTw = state.twist;
-  let activeTp = state.taper;
+    let activeW = state.blockWidth;
+    let activeD = state.depth;
+    let activeTw = state.twist;
+    let activeTp = state.taper;
 
-  if (selection.mode === 'block' && selection.activeBlock !== null) {
-    const eff = getEffectiveBlockParams(selection.activeBlock);
-    activeW = eff.blockWidth;
-    activeD = eff.depth;
-    activeTw = eff.twist;
-    activeTp = eff.taper;
-  } else if (selection.mode === 'piece' && selection.activePiece !== null) {
-    const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
-    const eff = getEffectivePieceParams(charIdx, pieceIdx);
-    activeW = eff.widthPt;
-    activeD = eff.depth;
-    activeTw = eff.twist;
-    activeTp = eff.taper;
+    if (selection.mode === 'block' && selection.activeBlock !== null) {
+      const eff = getEffectiveBlockParams(selection.activeBlock);
+      activeW = eff.blockWidth;
+      activeD = eff.depth;
+      activeTw = eff.twist;
+      activeTp = eff.taper;
+    } else if (selection.mode === 'piece' && selection.activePiece !== null) {
+      const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
+      const eff = getEffectivePieceParams(charIdx, pieceIdx);
+      activeW = eff.widthPt;
+      activeD = eff.depth;
+      activeTw = eff.twist;
+      activeTp = eff.taper;
+    }
+
+    const selLabel = getSelectionSummaryLabel();
+    const selInfo = selLabel ? `  |  SEL ${selLabel}` : '';
+    const twistInfo = activeTw !== 0 ? `  |  TWIST ${activeTw}°` : '';
+    const taperInfo = activeTp !== 0 ? `  |  TAPER ${formatTaperValue(activeTp)}` : '';
+    const dirInfo = state.viewMode === 'orthogonal' ? `  |  DIR ${state.direction}°` : '';
+    const aspectInfo =
+      state.colorMode === 'bw'
+        ? '  |  B&W'
+        : state.colorMode === 'grayscale'
+        ? '  |  GRAYSCALE'
+        : '  |  OUTLINE';
+    hudEl.textContent = `${fontName}  |  ${modeLabel}${selInfo}  |  W ${formatPt(activeW)}  |  D ${formatPt(activeD)}${twistInfo}${taperInfo}${dirInfo}${aspectInfo}`;
+  }
+}
+
+// ==========================================================================
+// FULL MULTI-FORMAT EXPORT ENGINE (.PNG, .JPG, .SVG, .PDF, .OBJ)
+// ==========================================================================
+function triggerDownload(blobOrUrl, filename) {
+  const link = document.createElement('a');
+  link.download = filename;
+  if (typeof blobOrUrl === 'string') {
+    link.href = blobOrUrl;
+    link.click();
+  } else {
+    const url = URL.createObjectURL(blobOrUrl);
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+}
+
+function collectProjected2DExportData() {
+  const width = stageEl.clientWidth || 1000;
+  const height = stageEl.clientHeight || 700;
+  const activeCamera = state.viewMode === 'orthogonal' ? orthoCamera : perspCamera;
+  activeCamera.updateMatrixWorld(true);
+  rootGroup.updateMatrixWorld(true);
+
+  const projSegments = [];
+  const projTriangles = [];
+  const vA = new THREE.Vector3();
+
+  const projectPt = (localX, localY, localZ, matrixWorld) => {
+    vA.set(localX, localY, localZ).applyMatrix4(matrixWorld).project(activeCamera);
+    return [
+      ((vA.x + 1) * 0.5) * width,
+      ((1 - vA.y) * 0.5) * height
+    ];
+  };
+
+  rootGroup.children.forEach((pieceGroup) => {
+    if (!pieceGroup.visible || pieceGroup === activeCursorGroup) return;
+    const solidMesh = pieceGroup.children[0];
+    const linesMesh = pieceGroup.children[1];
+    const mw = pieceGroup.matrixWorld;
+
+    if (solidMesh && solidMesh.geometry && state.colorMode !== 'flat') {
+      const posAttr = solidMesh.geometry.getAttribute('position');
+      const colAttr = solidMesh.geometry.getAttribute('color');
+      for (let i = 0; i < posAttr.count; i += 3) {
+        const p0 = projectPt(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i), mw);
+        const p1 = projectPt(posAttr.getX(i + 1), posAttr.getY(i + 1), posAttr.getZ(i + 1), mw);
+        const p2 = projectPt(posAttr.getX(i + 2), posAttr.getY(i + 2), posAttr.getZ(i + 2), mw);
+        const r = Math.round(colAttr.getX(i) * 255);
+        const g = Math.round(colAttr.getY(i) * 255);
+        const b = Math.round(colAttr.getZ(i) * 255);
+        projTriangles.push({ pts: [p0, p1, p2], fill: `rgb(${r},${g},${b})` });
+      }
+    }
+
+    if (linesMesh && linesMesh.userData.lastVisibleSegments) {
+      const segs = linesMesh.userData.lastVisibleSegments;
+      for (let s = 0; s < segs.length; s += 6) {
+        const p0 = projectPt(segs[s], segs[s + 1], segs[s + 2], mw);
+        const p1 = projectPt(segs[s + 3], segs[s + 4], segs[s + 5], mw);
+        projSegments.push([p0[0], p0[1], p1[0], p1[1]]);
+      }
+    }
+  });
+
+  return { width, height, projSegments, projTriangles };
+}
+
+function buildVectorSVGString() {
+  const { width, height, projSegments, projTriangles } = collectProjected2DExportData();
+  const isBlack = state.bgMode === 'black';
+  const bgHex = isBlack ? '#000000' : '#ffffff';
+  const strokeHex = isBlack ? '#ffffff' : '#111111';
+  const strokeW = Math.max(0.5, ptToScenePx(state.strokeWidth));
+
+  const triXml = projTriangles
+    .map(
+      (t) =>
+        `<polygon points="${t.pts[0][0].toFixed(2)},${t.pts[0][1].toFixed(2)} ${t.pts[1][0].toFixed(2)},${t.pts[1][1].toFixed(2)} ${t.pts[2][0].toFixed(2)},${t.pts[2][1].toFixed(2)}" fill="${t.fill}" stroke="${t.fill}" stroke-width="0.25"/>`
+    )
+    .join('\n  ');
+
+  const linesXml = projSegments
+    .map(
+      (s) =>
+        `<line x1="${s[0].toFixed(2)}" y1="${s[1].toFixed(2)}" x2="${s[2].toFixed(2)}" y2="${s[3].toFixed(2)}" />`
+    )
+    .join('\n    ');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
+  <rect width="100%" height="100%" fill="${bgHex}" />
+  <g id="shading">
+  ${triXml}
+  </g>
+  <g id="outlines" stroke="${strokeHex}" stroke-width="${strokeW.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    ${linesXml}
+  </g>
+</svg>`;
+}
+
+function buildVectorPDFBlob() {
+  const { width, height, projSegments } = collectProjected2DExportData();
+  const isBlack = state.bgMode === 'black';
+  const strokeW = Math.max(0.4, state.strokeWidth);
+
+  const ops = [];
+  if (isBlack) {
+    ops.push(`0 0 0 rg 0 0 ${width.toFixed(2)} ${height.toFixed(2)} re f`);
+    ops.push(`1 1 1 RG`);
+  } else {
+    ops.push(`1 1 1 rg 0 0 ${width.toFixed(2)} ${height.toFixed(2)} re f`);
+    ops.push(`0.06 0.06 0.06 RG`);
+  }
+  ops.push(`${strokeW.toFixed(2)} w 1 J 1 j`);
+
+  for (const s of projSegments) {
+    const x0 = s[0].toFixed(2);
+    const y0 = (height - s[1]).toFixed(2);
+    const x1 = s[2].toFixed(2);
+    const y1 = (height - s[3]).toFixed(2);
+    ops.push(`${x0} ${y0} m ${x1} ${y1} l S`);
   }
 
-  const widthText = formatPt(activeW, false);
-  const depthText = formatPt(activeD, false);
-  const strokeText = formatPt(state.strokeWidth, true);
-  const selLabel = getSelectionSummaryLabel();
-  const selInfo = selLabel ? `  |  SEL ${selLabel}` : '';
-  const twistInfo = activeTw !== 0 ? `  |  TWIST ${activeTw}°` : '';
-  const taperInfo = activeTp !== 0 ? `  |  TAPER ${formatTaperValue(activeTp)}` : '';
-  const dirInfo = state.viewMode === 'orthogonal' ? `  |  DIR ${state.direction}°` : '';
-  const mergeInfo = state.blockSpacing === 0 ? '  |  MERGED' : '';
-  const shadeInfo = state.colorMode === 'bw' ? '  |  B&W' : state.colorMode === 'grayscale' ? '  |  GRAY' : '';
-  const bgInfo = state.bgMode === 'black' ? '  |  BG BLACK' : '';
-  const typingInfo = isCanvasTypingActive() ? '  |  TYPING' : '';
-  hudEl.textContent = `${fontName}  |  ${modeLabel}${selInfo}  |  W ${widthText}  |  D ${depthText}${twistInfo}${taperInfo}  |  STROKE ${strokeText}${dirInfo}${mergeInfo}${shadeInfo}${bgInfo}${typingInfo}`;
+  const streamContent = ops.join('\n');
+  const objects = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj',
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width.toFixed(2)} ${height.toFixed(2)}] /Contents 4 0 R >>\nendobj`,
+    `4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream\nendobj`
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  for (const obj of objects) {
+    offsets.push(pdf.length);
+    pdf += obj + '\n';
+  }
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let i = 1; i < offsets.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+  return new Blob([pdf], { type: 'application/pdf' });
+}
+
+function buildWavefrontOBJBlob() {
+  rootGroup.updateMatrixWorld(true);
+  const lines = ['# 3D Negative Space Type Tool — OBJ Export'];
+  let vertexOffset = 1;
+  const vTmp = new THREE.Vector3();
+  let pieceCount = 0;
+
+  rootGroup.children.forEach((pieceGroup) => {
+    if (!pieceGroup.visible || pieceGroup === activeCursorGroup) return;
+    const mesh = pieceGroup.children[0];
+    if (!mesh || !mesh.geometry) return;
+
+    const pos = mesh.geometry.getAttribute('position');
+    if (!pos || pos.count === 0) return;
+
+    pieceCount += 1;
+    lines.push(`g piece_${pieceCount}`);
+
+    for (let i = 0; i < pos.count; i++) {
+      vTmp.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(pieceGroup.matrixWorld);
+      lines.push(`v ${vTmp.x.toFixed(4)} ${vTmp.y.toFixed(4)} ${vTmp.z.toFixed(4)}`);
+    }
+
+    for (let i = 0; i < pos.count; i += 3) {
+      const a = vertexOffset + i;
+      const b = vertexOffset + i + 1;
+      const c = vertexOffset + i + 2;
+      lines.push(`f ${a} ${b} ${c}`);
+    }
+
+    vertexOffset += pos.count;
+  });
+
+  return new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+}
+
+function executeExport() {
+  const prevMode = selection.mode;
+  const prevCursorVis = activeCursorGroup ? activeCursorGroup.visible : false;
+  selection.mode = 'none';
+  if (activeCursorGroup) activeCursorGroup.visible = false;
+  updateSelectionMaterials();
+  renderScene();
+
+  const slug = getActiveFontName().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const fmt = state.exportFormat;
+
+  if (fmt === 'png') {
+    triggerDownload(renderer.domElement.toDataURL('image/png'), `typo-negative-${slug}.png`);
+  } else if (fmt === 'jpg') {
+    triggerDownload(renderer.domElement.toDataURL('image/jpeg', 0.95), `typo-negative-${slug}.jpg`);
+  } else if (fmt === 'svg') {
+    const svgStr = buildVectorSVGString();
+    triggerDownload(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), `typo-negative-${slug}.svg`);
+  } else if (fmt === 'pdf') {
+    const pdfBlob = buildVectorPDFBlob();
+    triggerDownload(pdfBlob, `typo-negative-${slug}.pdf`);
+  } else if (fmt === 'obj') {
+    const objBlob = buildWavefrontOBJBlob();
+    triggerDownload(objBlob, `typo-negative-${slug}.obj`);
+  }
+
+  selection.mode = prevMode;
+  if (activeCursorGroup) activeCursorGroup.visible = prevCursorVis;
+  updateSelectionMaterials();
+  renderScene();
 }
 
 // ==========================================================================
@@ -2400,8 +3120,11 @@ function focusDirectTextInput() {
     hiddenTextInputEl.setSelectionRange(len, len);
   }
   stageEl.classList.add('is-typing');
-  btnToggleTypingEl.classList.add('active');
-  btnToggleTypingEl.textContent = 'Done Typing';
+  if (btnToggleTypingEl) {
+    btnToggleTypingEl.classList.add('active');
+    const face = btnToggleTypingEl.querySelector('.cube-btn-face');
+    if (face) face.textContent = 'Done Typing';
+  }
   resetCursorBlink();
   rebuildScene();
 }
@@ -2409,8 +3132,11 @@ function focusDirectTextInput() {
 function blurDirectTextInput() {
   hiddenTextInputEl.blur();
   stageEl.classList.remove('is-typing');
-  btnToggleTypingEl.classList.remove('active');
-  btnToggleTypingEl.textContent = 'Type Text';
+  if (btnToggleTypingEl) {
+    btnToggleTypingEl.classList.remove('active');
+    const face = btnToggleTypingEl.querySelector('.cube-btn-face');
+    if (face) face.textContent = 'Type Text';
+  }
   updateEmptyCanvasHint();
   renderScene();
 }
@@ -2426,16 +3152,22 @@ function initDirectCanvasTyping() {
 
   hiddenTextInputEl.addEventListener('focus', () => {
     stageEl.classList.add('is-typing');
-    btnToggleTypingEl.classList.add('active');
-    btnToggleTypingEl.textContent = 'Done Typing';
+    if (btnToggleTypingEl) {
+      btnToggleTypingEl.classList.add('active');
+      const face = btnToggleTypingEl.querySelector('.cube-btn-face');
+      if (face) face.textContent = 'Done Typing';
+    }
     resetCursorBlink();
     rebuildScene();
   });
 
   hiddenTextInputEl.addEventListener('blur', () => {
     stageEl.classList.remove('is-typing');
-    btnToggleTypingEl.classList.remove('active');
-    btnToggleTypingEl.textContent = 'Type Text';
+    if (btnToggleTypingEl) {
+      btnToggleTypingEl.classList.remove('active');
+      const face = btnToggleTypingEl.querySelector('.cube-btn-face');
+      if (face) face.textContent = 'Type Text';
+    }
     updateEmptyCanvasHint();
     renderScene();
   });
@@ -2533,9 +3265,7 @@ function initStageNavigation() {
       if (moved < 5 && e.button === 0) {
         const hit = pickPieceAtClientCoords(e.clientX, e.clientY);
         if (hit) {
-          if (isCanvasTypingActive()) {
-            blurDirectTextInput();
-          }
+          if (isCanvasTypingActive()) blurDirectTextInput();
           if (e.shiftKey) {
             if (selection.mode === 'piece') {
               togglePieceInSelection(hit.charIdx, hit.pieceIdx);
@@ -2561,9 +3291,7 @@ function initStageNavigation() {
     if (e.target.closest('.stage-top-bar')) return;
     const hit = pickPieceAtClientCoords(e.clientX, e.clientY);
     if (hit) {
-      if (isCanvasTypingActive()) {
-        blurDirectTextInput();
-      }
+      if (isCanvasTypingActive()) blurDirectTextInput();
       if (e.shiftKey) {
         togglePieceInSelection(hit.charIdx, hit.pieceIdx);
       } else {
@@ -2622,9 +3350,10 @@ function panPerspective(dx, dy) {
 }
 
 // ==========================================================================
-// DIRECT NUMERIC INPUT EDITING (CLICK ON PARAMETER VALUE)
+// DIRECT NUMERIC INPUT EDITING (CLICK ON TINY VALUE LABELS)
 // ==========================================================================
 function makeInlineEditableValue(valEl, spec) {
+  if (!valEl) return;
   valEl.addEventListener('click', (e) => {
     e.stopPropagation();
     if (valEl.querySelector('input')) return;
@@ -2701,7 +3430,64 @@ function makeInlineEditableValue(valEl, spec) {
 }
 
 function initInlineNumericEditors() {
-  // Block Width (local when selected, otherwise global)
+  makeInlineEditableValue(valSizeEl, {
+    getValue: () => state.fontSize,
+    getBounds: () => ({
+      min: PARAM_RANGES_PT.fontSize.minPt,
+      max: PARAM_RANGES_PT.fontSize.maxPt,
+      step: 1,
+      decimals: 1
+    }),
+    applyValue: (valPt) => {
+      state.fontSize = valPt;
+      enforceBlockWidthConstraints();
+      rebuildScene();
+    }
+  });
+
+  makeInlineEditableValue(valSpacingEl, {
+    getValue: () => state.blockSpacing,
+    getBounds: () => ({
+      min: PARAM_RANGES_PT.blockSpacing.minPt,
+      max: PARAM_RANGES_PT.blockSpacing.maxPt,
+      step: 1,
+      decimals: 1
+    }),
+    applyValue: (valPt) => {
+      state.blockSpacing = valPt;
+      rebuildScene();
+    }
+  });
+
+  makeInlineEditableValue(valLineSpacingEl, {
+    getValue: () => state.lineSpacing,
+    getBounds: () => ({
+      min: PARAM_RANGES_PT.lineSpacing.minPt,
+      max: PARAM_RANGES_PT.lineSpacing.maxPt,
+      step: 1,
+      decimals: 1
+    }),
+    applyValue: (valPt) => {
+      state.lineSpacing = valPt;
+      rebuildScene();
+    }
+  });
+
+  makeInlineEditableValue(valStrokeEl, {
+    getValue: () => state.strokeWidth,
+    getBounds: () => ({
+      min: PARAM_RANGES_PT.strokeWidth.minPt,
+      max: PARAM_RANGES_PT.strokeWidth.maxPt,
+      step: 0.25,
+      decimals: 2
+    }),
+    applyValue: (valPt) => {
+      state.strokeWidth = valPt;
+      syncControlsUI();
+      renderScene();
+    }
+  });
+
   makeInlineEditableValue(valWidthEl, {
     getValue: () => {
       if (selection.mode === 'block' && selection.activeBlock !== null) {
@@ -2720,16 +3506,12 @@ function initInlineNumericEditors() {
       decimals: 1
     }),
     applyValue: (valPt) => {
-      if (hasActiveSelection()) {
-        applyLocalParamChange('blockWidth', valPt);
-      } else {
-        state.blockWidth = valPt;
-      }
+      if (hasActiveSelection()) applyLocalParamChange('blockWidth', valPt);
+      else state.blockWidth = valPt;
       rebuildScene();
     }
   });
 
-  // Block Depth (-250pt..+250pt, local when selected, otherwise global)
   makeInlineEditableValue(valDepthEl, {
     getValue: () => {
       if (selection.mode === 'block' && selection.activeBlock !== null) {
@@ -2748,39 +3530,12 @@ function initInlineNumericEditors() {
       decimals: 1
     }),
     applyValue: (valPt) => {
-      if (hasActiveSelection()) {
-        applyLocalParamChange('depth', valPt);
-      } else {
-        state.depth = valPt;
-      }
+      if (hasActiveSelection()) applyLocalParamChange('depth', valPt);
+      else state.depth = valPt;
       rebuildScene();
     }
   });
 
-  // Block Twist (-180°..+180°, local when selected, otherwise global)
-  makeInlineEditableValue(valTwistEl, {
-    getValue: () => {
-      if (selection.mode === 'block' && selection.activeBlock !== null) {
-        return getEffectiveBlockParams(selection.activeBlock).twist;
-      }
-      if (selection.mode === 'piece' && selection.activePiece !== null) {
-        const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
-        return getEffectivePieceParams(charIdx, pieceIdx).twist;
-      }
-      return state.twist;
-    },
-    getBounds: () => ({ min: -180, max: 180, step: 1, decimals: 0 }),
-    applyValue: (valDeg) => {
-      if (hasActiveSelection()) {
-        applyLocalParamChange('twist', valDeg);
-      } else {
-        state.twist = valDeg;
-      }
-      rebuildScene();
-    }
-  });
-
-  // Block Taper (-90%..+90%, local when selected, otherwise global)
   makeInlineEditableValue(valTaperEl, {
     getValue: () => {
       if (selection.mode === 'block' && selection.activeBlock !== null) {
@@ -2794,114 +3549,62 @@ function initInlineNumericEditors() {
     },
     getBounds: () => ({ min: -90, max: 90, step: 1, decimals: 0 }),
     applyValue: (valPct) => {
-      if (hasActiveSelection()) {
-        applyLocalParamChange('taper', valPct);
-      } else {
-        state.taper = valPct;
+      if (hasActiveSelection()) applyLocalParamChange('taper', valPct);
+      else state.taper = valPct;
+      rebuildScene();
+    }
+  });
+
+  makeInlineEditableValue(valTwistEl, {
+    getValue: () => {
+      if (selection.mode === 'block' && selection.activeBlock !== null) {
+        return getEffectiveBlockParams(selection.activeBlock).twist;
       }
+      if (selection.mode === 'piece' && selection.activePiece !== null) {
+        const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
+        return getEffectivePieceParams(charIdx, pieceIdx).twist;
+      }
+      return state.twist;
+    },
+    getBounds: () => ({ min: -180, max: 180, step: 1, decimals: 0 }),
+    applyValue: (valDeg) => {
+      if (hasActiveSelection()) applyLocalParamChange('twist', valDeg);
+      else state.twist = valDeg;
       rebuildScene();
     }
   });
 
-  // Block Spacing (global)
-  makeInlineEditableValue(valSpacingEl, {
-    getValue: () => state.blockSpacing,
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.blockSpacing.minPt,
-      max: PARAM_RANGES_PT.blockSpacing.maxPt,
-      step: 1,
-      decimals: 1
-    }),
-    applyValue: (valPt) => {
-      state.blockSpacing = valPt;
-      rebuildScene();
-    }
-  });
-
-  // Line Spacing (global)
-  makeInlineEditableValue(valLineSpacingEl, {
-    getValue: () => state.lineSpacing,
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.lineSpacing.minPt,
-      max: PARAM_RANGES_PT.lineSpacing.maxPt,
-      step: 1,
-      decimals: 1
-    }),
-    applyValue: (valPt) => {
-      state.lineSpacing = valPt;
-      rebuildScene();
-    }
-  });
-
-  // Glyph Size (global)
-  makeInlineEditableValue(valSizeEl, {
-    getValue: () => state.fontSize,
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.fontSize.minPt,
-      max: PARAM_RANGES_PT.fontSize.maxPt,
-      step: 1,
-      decimals: 1
-    }),
-    applyValue: (valPt) => {
-      state.fontSize = valPt;
-      enforceBlockWidthConstraints();
-      rebuildScene();
-    }
-  });
-
-  // Stroke Width (global)
-  makeInlineEditableValue(valStrokeEl, {
-    getValue: () => state.strokeWidth,
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.strokeWidth.minPt,
-      max: PARAM_RANGES_PT.strokeWidth.maxPt,
-      step: 0.1,
-      decimals: 2
-    }),
-    applyValue: (valPt) => {
-      state.strokeWidth = valPt;
-      syncControlsUI();
-      renderScene();
-    }
-  });
-
-  // Direction (global)
   makeInlineEditableValue(valDirectionEl, {
     getValue: () => state.direction,
     getBounds: () => ({ min: 0, max: 360, step: 1, decimals: 0 }),
     applyValue: (valDeg) => {
-      state.direction = valDeg;
-      syncControlsUI();
+      if (state.viewMode !== 'orthogonal') return;
+      state.direction = valDeg % 360;
+      updateDirectionBrickVisual();
       renderScene();
     }
   });
 }
 
 // ==========================================================================
-// UI INITIALIZATION & SELECTION SCOPE SYNCHRONIZATION
+// UI SYNCHRONIZATION & INITIALIZATION
 // ==========================================================================
-function configureSlider(inputEl, rangeSpec, ptVal) {
-  inputEl.min = rangeSpec.minPt;
-  inputEl.max = rangeSpec.maxPt;
-  inputEl.step = rangeSpec.stepPt;
-  inputEl.value = Number(ptVal.toFixed(4));
-}
-
 function updateNavHintText() {
+  if (!navHintEl) return;
   if (selection.mode === 'block' && selection.blocks.size > 0) {
     navHintEl.textContent =
-      'Block selected · Double-click a piece to isolate · Shift+click to multi-select · Esc to deselect';
+      'Block selected · Double-click piece to isolate · Shift+click multi-select · Esc deselect';
     return;
   }
   if (selection.mode === 'piece' && selection.pieces.size > 0) {
     navHintEl.textContent =
-      'Solid piece selected · Shift+click another piece to add · Esc to deselect';
+      'Solid piece selected · Shift+click another piece · Esc deselect';
     return;
   }
   navHintEl.textContent =
     state.viewMode === 'orthogonal'
       ? 'Click block to select · Double-click piece to isolate · Double-click empty space to type'
-      : '3D Model · Click block to select · Double-click piece to isolate · Two-finger drag to orbit';
+      : '3D Perspective · Drag to orbit · Shift+drag to pan · Click block to select';
 }
 
 function syncControlsUI() {
@@ -2911,17 +3614,23 @@ function syncControlsUI() {
   const isSelected = hasActiveSelection();
   const selLabel = getSelectionSummaryLabel();
 
-  paramScopeBadgeEl.textContent = isSelected ? `LOCAL · ${selLabel}` : 'GLOBAL';
-  paramScopeBadgeEl.classList.toggle('is-local', isSelected);
-  btnClearSelectionEl.classList.toggle('hidden', !isSelected);
+  if (paramScopeBadgeEl) {
+    paramScopeBadgeEl.textContent = isSelected ? `LOCAL · ${selLabel}` : 'GLOBAL';
+    paramScopeBadgeEl.classList.toggle('is-local', isSelected);
+  }
+  if (btnClearSelectionEl) {
+    btnClearSelectionEl.classList.toggle('hidden', !isSelected);
+  }
+  if (btnResetParamsEl) {
+    const face = btnResetParamsEl.querySelector('.cube-btn-face');
+    if (face) face.textContent = isSelected ? 'Reset Selected' : 'Reset Values';
+    btnResetParamsEl.classList.toggle('accent', isSelected);
+  }
 
-  btnResetParamsEl.textContent = isSelected ? 'Reset Selected' : 'Reset Values';
-  btnResetParamsEl.classList.toggle('is-local-reset', isSelected);
-
-  document.querySelectorAll('.slider-row').forEach((row) => {
-    const isLocalRow = row.dataset.scope === 'local';
-    row.classList.toggle('is-local-target', isSelected && isLocalRow);
-    row.classList.toggle('is-global-locked', isSelected && !isLocalRow);
+  document.querySelectorAll('[data-scope]').forEach((unit) => {
+    const isLocal = unit.dataset.scope === 'local';
+    unit.classList.toggle('is-local-target', isSelected && isLocal);
+    unit.classList.toggle('is-global-locked', isSelected && !isLocal);
   });
 
   updateNavHintText();
@@ -2945,273 +3654,158 @@ function syncControlsUI() {
 
   enforceBlockWidthConstraints();
 
-  configureSlider(paramDepthEl, PARAM_RANGES_PT.depth, targetDepth);
-  valDepthEl.textContent = formatPt(targetDepth, false);
+  // Section 2: Type
+  if (valSizeEl) valSizeEl.textContent = formatPt(state.fontSize, false);
+  if (valSpacingEl) valSpacingEl.textContent = formatPt(state.blockSpacing, false);
+  if (valLineSpacingEl) valLineSpacingEl.textContent = formatPt(state.lineSpacing, false);
+  if (valStrokeEl) valStrokeEl.textContent = formatPt(state.strokeWidth, true);
 
-  paramTwistEl.value = targetTwist;
-  valTwistEl.textContent = `${targetTwist}°`;
+  // Section 3: Block
+  if (valDepthEl) valDepthEl.textContent = formatPt(targetDepth, false);
+  if (valTaperEl) valTaperEl.textContent = formatTaperValue(targetTaper);
+  if (valTwistEl) valTwistEl.textContent = `${targetTwist}°`;
 
-  paramTaperEl.value = targetTaper;
-  valTaperEl.textContent = formatTaperValue(targetTaper);
+  updateAll3DSliderThumbs();
 
-  paramDirectionEl.value = state.direction;
-  valDirectionEl.textContent = `${state.direction}°`;
+  // Section 4: View Elevator & Direction Brick
+  const isPersp = state.viewMode === 'perspective';
+  if (elevatorSwitchEl) {
+    elevatorSwitchEl.classList.toggle('is-perspective', isPersp);
+    elevatorSwitchEl.setAttribute('aria-checked', String(!isPersp));
+  }
+  if (btnViewOrthoEl) btnViewOrthoEl.classList.toggle('active', !isPersp);
+  if (btnViewPerspEl) btnViewPerspEl.classList.toggle('active', isPersp);
+  updateDirectionBrickVisual();
 
-  configureSlider(paramSpacingEl, PARAM_RANGES_PT.blockSpacing, state.blockSpacing);
-  valSpacingEl.textContent = formatPt(state.blockSpacing, false);
-
-  configureSlider(paramLineSpacingEl, PARAM_RANGES_PT.lineSpacing, state.lineSpacing);
-  valLineSpacingEl.textContent = formatPt(state.lineSpacing, false);
-
-  configureSlider(paramStrokeEl, PARAM_RANGES_PT.strokeWidth, state.strokeWidth);
-  valStrokeEl.textContent = formatPt(state.strokeWidth, true);
-
-  configureSlider(paramSizeEl, PARAM_RANGES_PT.fontSize, state.fontSize);
-  valSizeEl.textContent = formatPt(state.fontSize, false);
-}
-
-function renderFontButtons() {
-  fontSelectorEl.innerHTML = '';
-  FONT_SLOTS.forEach((slot, idx) => {
-    const card = document.createElement('div');
-    card.className = `font-card ${idx === state.activeFontIndex ? 'active' : ''}`;
-
-    const selectBtn = document.createElement('button');
-    selectBtn.type = 'button';
-    selectBtn.className = 'font-select-btn';
-    selectBtn.innerHTML = `<span class="slot-num">SLOT ${slot.label}</span><span class="slot-name">${slot.name}</span>`;
-    selectBtn.addEventListener('click', () => selectFont(idx));
-
-    const uploadLabel = document.createElement('label');
-    uploadLabel.className = 'font-upload-label';
-    uploadLabel.textContent = 'Load .otf';
-
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = '.otf,.ttf,.woff';
-    fileInput.addEventListener('change', (e) => handleLocalOtfUpload(idx, e.target.files[0]));
-
-    uploadLabel.appendChild(fileInput);
-    card.append(selectBtn, uploadLabel);
-    fontSelectorEl.appendChild(card);
+  // Section 5: Aspect Latching Buttons
+  aspectButtons.forEach((btn) => {
+    const active = btn.dataset.color === state.colorMode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
-}
 
-function selectFont(index) {
-  state.activeFontIndex = index;
-  renderFontButtons();
-  enforceBlockWidthConstraints();
-  rebuildScene();
+  // Section 6: Export Format Latching Buttons
+  exportFormatButtons.forEach((btn) => {
+    const active = btn.dataset.format === state.exportFormat;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
 }
 
 function setViewMode(mode) {
   state.viewMode = mode;
-
-  document.querySelectorAll('#viewModeControl .seg-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.mode === mode);
-  });
-
-  directionRowEl.classList.toggle('hidden', mode !== 'orthogonal');
-  updateNavHintText();
+  syncControlsUI();
   renderScene();
 }
 
 function setColorMode(mode) {
   state.colorMode = mode;
-  document.querySelectorAll('#colorModeControl .seg-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.color === mode);
-  });
-  applyBackgroundTheme();
+  applyVisualThemeAndAspect();
+  syncControlsUI();
   rebuildScene();
 }
 
-function setBgMode(mode) {
-  state.bgMode = mode;
-  document.querySelectorAll('#bgModeControl .seg-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.bg === mode);
-  });
-  applyBackgroundTheme();
-  rebuildScene();
+function setExportFormat(fmt) {
+  state.exportFormat = fmt;
+  syncControlsUI();
 }
 
 function initUI() {
-  renderFontButtons();
-  syncControlsUI();
-  applyBackgroundTheme();
+  initFontDropZone();
+  initPanelHeightResizer();
+  initCustom3DSliders();
+  initDirectionRotaryKnob();
   initInlineNumericEditors();
+  syncControlsUI();
+  applyVisualThemeAndAspect();
 
-  btnClearSelectionEl.addEventListener('click', () => {
-    clearSelection(true);
-  });
-
-  btnToggleTypingEl.addEventListener('click', () => {
-    if (isCanvasTypingActive()) {
-      blurDirectTextInput();
-    } else {
-      focusDirectTextInput();
-    }
-  });
-
-  document.querySelectorAll('#viewModeControl .seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => setViewMode(btn.dataset.mode));
-  });
-
-  document.querySelectorAll('#colorModeControl .seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => setColorMode(btn.dataset.color));
-  });
-
-  document.querySelectorAll('#bgModeControl .seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => setBgMode(btn.dataset.bg));
-  });
-
-  // LOCAL PARAMETER: Block Width
-  paramWidthEl.addEventListener('input', (e) => {
-    const minPt = PARAM_RANGES_PT.blockWidth.minPt;
-    const valPt = Math.max(minPt, Number(e.target.value));
-
-    if (hasActiveSelection()) {
-      applyLocalParamChange('blockWidth', valPt);
-    } else {
-      state.blockWidth = valPt;
-    }
-
-    valWidthEl.textContent = formatPt(valPt, false);
-    rebuildScene();
-  });
-
-  // LOCAL PARAMETER: Block Depth (-250pt..+250pt)
-  paramDepthEl.addEventListener('input', (e) => {
-    const raw = Number(e.target.value);
-    const valPt = Math.abs(raw) <= 0.0001 ? 0 : raw;
-
-    if (hasActiveSelection()) {
-      applyLocalParamChange('depth', valPt);
-    } else {
-      state.depth = valPt;
-    }
-
-    valDepthEl.textContent = formatPt(valPt, false);
-    rebuildScene();
-  });
-
-  // LOCAL PARAMETER: Block Twist
-  paramTwistEl.addEventListener('input', (e) => {
-    const valDeg = Number(e.target.value);
-
-    if (hasActiveSelection()) {
-      applyLocalParamChange('twist', valDeg);
-    } else {
-      state.twist = valDeg;
-    }
-
-    valTwistEl.textContent = `${valDeg}°`;
-    rebuildScene();
-  });
-
-  // LOCAL PARAMETER: Block Taper
-  paramTaperEl.addEventListener('input', (e) => {
-    const valPct = Number(e.target.value);
-
-    if (hasActiveSelection()) {
-      applyLocalParamChange('taper', valPct);
-    } else {
-      state.taper = valPct;
-    }
-
-    valTaperEl.textContent = formatTaperValue(valPct);
-    rebuildScene();
-  });
-
-  // GLOBAL PARAMETER: Direction
-  paramDirectionEl.addEventListener('input', (e) => {
-    state.direction = Number(e.target.value);
-    valDirectionEl.textContent = `${state.direction}°`;
-    renderScene();
-  });
-
-  // GLOBAL PARAMETER: Block Spacing
-  paramSpacingEl.addEventListener('input', (e) => {
-    const raw = Number(e.target.value);
-    state.blockSpacing = raw <= 0.0001 ? 0 : raw;
-    valSpacingEl.textContent = formatPt(state.blockSpacing, false);
-    rebuildScene();
-  });
-
-  // GLOBAL PARAMETER: Line Spacing
-  paramLineSpacingEl.addEventListener('input', (e) => {
-    const raw = Number(e.target.value);
-    state.lineSpacing = raw <= 0.0001 ? 0 : raw;
-    valLineSpacingEl.textContent = formatPt(state.lineSpacing, false);
-    rebuildScene();
-  });
-
-  // GLOBAL PARAMETER: Stroke Width
-  paramStrokeEl.addEventListener('input', (e) => {
-    const raw = Number(e.target.value);
-    state.strokeWidth = Math.min(PARAM_RANGES_PT.strokeWidth.maxPt, raw);
-    valStrokeEl.textContent = formatPt(state.strokeWidth, true);
-    renderScene();
-  });
-
-  // GLOBAL PARAMETER: Glyph Size
-  paramSizeEl.addEventListener('input', (e) => {
-    state.fontSize = Number(e.target.value);
-    valSizeEl.textContent = formatPt(state.fontSize, false);
-    enforceBlockWidthConstraints();
-    rebuildScene();
-  });
-
-  document.getElementById('btnResetView').addEventListener('click', () => {
-    resetCameraRig();
-    renderScene();
-  });
-
-  // CONTEXTUAL RESET: Never deletes typed text.
-  btnResetParamsEl.addEventListener('click', () => {
-    if (hasActiveSelection()) {
-      resetSelectedOverrides();
-      return;
-    }
-
-    const preservedText = state.text;
-    const preservedFontIndex = state.activeFontIndex;
-
-    Object.assign(state, DEFAULT_STATE, {
-      text: preservedText,
-      activeFontIndex: preservedFontIndex
+  // 4a. Elevator switch toggle (Orthogonal <-> Perspective)
+  if (elevatorSwitchEl) {
+    elevatorSwitchEl.addEventListener('click', () => {
+      setViewMode(state.viewMode === 'orthogonal' ? 'perspective' : 'orthogonal');
     });
+    elevatorSwitchEl.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        setViewMode(state.viewMode === 'orthogonal' ? 'perspective' : 'orthogonal');
+      }
+    });
+  }
+  if (btnViewOrthoEl) {
+    btnViewOrthoEl.addEventListener('click', () => setViewMode('orthogonal'));
+  }
+  if (btnViewPerspEl) {
+    btnViewPerspEl.addEventListener('click', () => setViewMode('perspective'));
+  }
 
-    blockOverrides.clear();
-    pieceOverrides.clear();
-    syncControlsUI();
-    setViewMode(state.viewMode);
-    setColorMode(state.colorMode);
-    setBgMode(state.bgMode);
-    rebuildScene();
+  // 5. Aspect mechanical latching buttons (mutually exclusive)
+  aspectButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setColorMode(btn.dataset.color);
+    });
   });
 
-  document.getElementById('btnExport').addEventListener('click', () => {
-    const prevMode = selection.mode;
-    selection.mode = 'none';
-    updateSelectionMaterials();
-    renderScene();
-
-    const link = document.createElement('a');
-    const slug = FONT_SLOTS[state.activeFontIndex].name.toLowerCase().replace(/\s+/g, '-');
-    link.download = `typo-negative-3d-${slug}.png`;
-    link.href = renderer.domElement.toDataURL('image/png');
-    link.click();
-
-    selection.mode = prevMode;
-    updateSelectionMaterials();
-    renderScene();
+  // 6a..6e. Export format mechanical latching buttons (mutually exclusive)
+  exportFormatButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setExportFormat(btn.dataset.format);
+    });
   });
+
+  // 6. Big Export Button
+  if (btnExportEl) {
+    btnExportEl.addEventListener('click', executeExport);
+  }
+
+  // Top-bar secondary cube buttons
+  if (btnClearSelectionEl) {
+    btnClearSelectionEl.addEventListener('click', () => clearSelection(true));
+  }
+
+  if (btnToggleTypingEl) {
+    btnToggleTypingEl.addEventListener('click', () => {
+      if (isCanvasTypingActive()) blurDirectTextInput();
+      else focusDirectTextInput();
+    });
+  }
+
+  if (btnToggleBgEl) {
+    btnToggleBgEl.addEventListener('click', () => {
+      state.bgMode = state.bgMode === 'white' ? 'black' : 'white';
+      applyVisualThemeAndAspect();
+      rebuildScene();
+    });
+  }
+
+  if (btnResetViewEl) {
+    btnResetViewEl.addEventListener('click', () => {
+      resetCameraRig();
+      renderScene();
+    });
+  }
+
+  if (btnResetParamsEl) {
+    btnResetParamsEl.addEventListener('click', () => {
+      if (hasActiveSelection()) {
+        resetSelectedOverrides();
+        return;
+      }
+      const preservedText = state.text;
+      Object.assign(state, DEFAULT_STATE, { text: preservedText });
+      blockOverrides.clear();
+      pieceOverrides.clear();
+      syncControlsUI();
+      applyVisualThemeAndAspect();
+      rebuildScene();
+    });
+  }
 }
 
 function handleResize() {
   const width = stageEl.clientWidth || 1;
   const height = stageEl.clientHeight || 1;
   renderer.setSize(width, height, false);
+  updateAll3DSliderThumbs();
   renderScene();
 }
 
@@ -3225,8 +3819,7 @@ function handleResize() {
   handleResize();
   window.addEventListener('resize', handleResize);
 
-  await Promise.all(FONT_SLOTS.map((slot) => initFontSlot(slot)));
-  renderFontButtons();
+  await initDefaultFont();
   enforceBlockWidthConstraints();
   resetCameraRig();
   rebuildScene();
