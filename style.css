@@ -6,6 +6,7 @@
   --shade-dark: #4a4a4a;
   --accent-orange: #ff6a00;
   --extrude: 4px;
+  --stroke: 0.75pt;
 }
 
 * {
@@ -442,7 +443,7 @@ body.bg-black .deck-icon {
   background: var(--face-right);
   border-top: 1px solid var(--ink);
   border-right: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1.2px solid var(--ink);
   transform: skewY(45deg);
   transform-origin: top left;
   z-index: 2;
@@ -456,46 +457,51 @@ body.bg-black .deck-icon {
   height: var(--extrude);
   background: var(--face-bottom);
   border-left: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
+  border-right: none;
   transform: skewX(45deg);
   transform-origin: top left;
   z-index: 2;
 }
 
-/* Local scope highlight when a 3D block or piece is selected on canvas */
-[data-scope="local"].is-local-target .cube-front {
-  border-color: var(--accent-orange);
-}
-
-[data-scope="local"].is-local-target .tiny-val {
-  color: var(--accent-orange);
-  font-weight: 700;
-}
-
-[data-scope="global"].is-global-locked {
-  opacity: 0.55;
+/* 5 trattini verticali con le tacche esterne esattamente al limite del binario */
+.h-track-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 1;
 }
 
 /* ==========================================================================
-   SECTION 1: DROP YOUR OTF & 3D FONT DRAWERS (CASSETTI 3D)
+   SECTION 1: DROP YOUR OTF & 3D RECESSED CAVITY (ESATTO COME ESEMPIO.SVG)
    ========================================================================== */
 .deck-col-fonts {
-  width: 152px;
+  width: 176px;
 }
 
+/* Titolo "Drop your OTF ↓" allineato a destra */
+.deck-header-fonts {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Box esterno 1px netto */
 .font-drop-well {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   border: 1px solid var(--ink);
   background: var(--well-bg);
-  padding: 4px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
   overflow-y: auto;
   overflow-x: hidden;
-  transition: background 0.15s ease;
+  cursor: pointer;
 }
 
 .font-drop-well.drag-over {
@@ -503,16 +509,20 @@ body.bg-black .deck-icon {
   outline-offset: -4px;
 }
 
+/* Lista cassetti piatta a tutta larghezza, appoggiata in cima */
 .font-drawers-list {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  width: 100%;
+  flex: 0 0 auto;
 }
 
 .font-drawer-3d {
   position: relative;
-  margin-right: 4px;
-  margin-bottom: 4px;
+  width: 100%;
+  margin: 0;
   cursor: pointer;
 }
 
@@ -521,46 +531,21 @@ body.bg-black .deck-icon {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
-  padding: 5px 6px;
+  gap: 8px;
+  height: 29px;
+  padding: 0 9px 0 11px;
   background: var(--face-front);
-  border: 1px solid var(--ink);
-  z-index: 3;
-  transition: transform 0.1s ease, background 0.12s ease;
-}
-
-.drawer-right {
-  position: absolute;
-  top: 0;
-  left: 100%;
-  width: 4px;
-  height: 100%;
-  background: var(--face-right);
-  border-top: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
-  transform: skewY(45deg);
-  transform-origin: top left;
-  z-index: 2;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
+/* Nessuna estrusione sporgente fuori dal cassetto: la profondità è della cavità sottostante */
+.drawer-right,
 .drawer-bottom {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 100%;
-  height: 4px;
-  background: var(--face-bottom);
-  border-left: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-  transform: skewX(45deg);
-  transform-origin: top left;
-  z-index: 2;
+  display: none;
 }
 
 .font-drawer-3d.active .drawer-face {
-  transform: translate(2px, 2px);
   background: var(--face-pressed);
 }
 
@@ -569,14 +554,16 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 }
 
 .drawer-glyph {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
+  line-height: 1;
   flex-shrink: 0;
 }
 
 .drawer-title {
-  font-size: 9.5px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -588,12 +575,12 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   background: transparent;
   border: none;
   color: inherit;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 300;
   line-height: 1;
-  padding: 1px 3px;
+  padding: 2px 3px;
   cursor: pointer;
-  opacity: 0.7;
+  opacity: 0.75;
   flex-shrink: 0;
 }
 
@@ -601,31 +588,52 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   opacity: 1;
 }
 
-.font-drop-empty-zone {
-  margin-top: auto;
-  border: 1px dashed rgba(128, 128, 128, 0.45);
-  padding: 6px 4px;
-  text-align: center;
-  font-size: 9px;
+/* Cavità 3D incassata: occupa lo spazio sotto i cassetti (o tutto il box se vuoto) */
+.well-cavity {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 18px;
+  width: 100%;
+  pointer-events: none;
+}
+
+/* Parete interna superiore (6px di profondità, senza grigi in Outline) */
+.well-recess-top {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 0;
+  height: 6px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--face-bottom);
+}
+
+/* Parete interna sinistra (6px di profondità, senza grigi in Outline) */
+.well-recess-left {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  bottom: 0;
+  width: 6px;
+  border-right: 1px solid var(--ink);
+  background: var(--face-right);
+}
+
+/* Spigolo diagonale 45° nell'angolo in alto a sinistra della cavità */
+.well-recess-corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
   color: var(--ink);
-  opacity: 0.65;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-}
-
-.font-drop-empty-zone:hover {
-  opacity: 1;
-}
-
-.font-drop-empty-zone input {
-  display: none;
 }
 
 /* ==========================================================================
    SECTION 2: TYPE (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d)
    ========================================================================== */
 .deck-col-type {
-  width: clamp(210px, 20vw, 290px);
+  width: clamp(220px, 21vw, 300px);
 }
 
 .h-sliders-stack {
@@ -645,14 +653,15 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 .h-slider-main {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 20px;
+  gap: 14px;
+  height: 26px;
+  padding-left: 7px;
 }
 
 .h-cube-track {
   position: relative;
   flex: 1 1 auto;
-  height: 20px;
+  height: 26px;
   cursor: pointer;
   touch-action: none;
 }
@@ -661,31 +670,40 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   position: absolute;
   left: 0;
   right: 0;
-  top: 7px;
+  top: 5px;
   height: 1px;
   background: var(--ink);
+  z-index: 1;
 }
-
 .h-track-ticks {
   position: absolute;
   left: 0;
   right: 0;
-  top: 13px;
-  display: flex;
-  justify-content: space-between;
+  top: 16px;
+  height: 6px;
   pointer-events: none;
+  z-index: 2;
 }
 
 .h-track-ticks span {
+  position: absolute;
+  top: 0;
   width: 1px;
-  height: 5px;
+  height: 6px;
   background: var(--ink);
-  opacity: 0.7;
+  transform: translateX(-0.5px);
 }
 
+.h-track-ticks span:nth-child(1) { left: 0%; }
+.h-track-ticks span:nth-child(2) { left: 25%; }
+.h-track-ticks span:nth-child(3) { left: 50%; }
+.h-track-ticks span:nth-child(4) { left: 75%; }
+.h-track-ticks span:nth-child(5) { left: 100%; }
+
 .h-cube-track .cube-thumb {
-  top: 0;
+  top: 1px;
   left: 0;
+  z-index: 4;
 }
 
 .tiny-val-row {
@@ -723,12 +741,11 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   height: 13px;
   outline: none;
 }
-
 /* ==========================================================================
-   SECTION 3: BLOCK (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d — Fills Height)
+   SECTION 3: BLOCK (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d — Esatto SVG)
    ========================================================================== */
 .deck-col-block {
-  width: clamp(190px, 18vw, 250px);
+  width: clamp(220px, 21vw, 290px);
 }
 
 .v-sliders-row {
@@ -737,7 +754,7 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
 
 .v-slider-item {
@@ -746,7 +763,7 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   align-items: center;
   flex: 1 1 0;
   min-height: 0;
-  gap: 4px;
+  gap: 8px;
 }
 
 .v-slider-stage {
@@ -756,39 +773,81 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   width: 100%;
   display: flex;
   justify-content: center;
+  padding-top: 7px;
+  padding-bottom: 4px;
 }
 
 .v-cube-track {
   position: relative;
-  width: 22px;
+  width: 28px;
   height: 100%;
   cursor: pointer;
   touch-action: none;
 }
 
+/* Filo verticale che attraversa il terzo sinistro del cubetto come in slider vert es.svg */
 .v-track-line {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 7px;
+  left: 4px;
   width: 1px;
   background: var(--ink);
+  z-index: 1;
 }
+
+/* 5 righette orizzontali posizionate matematicamente a 0%, 25%, 50%, 75%, 100% */
+.v-track-ticks {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 22px;
+  width: 6px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 5 righette orizzontali con la stessa identica distanza dalla riga (11px: 4px + 11px = 15px) */
+.v-track-ticks {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 15px;
+  width: 6px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.v-track-ticks span {
+  position: absolute;
+  left: 0;
+  width: 6px;
+  height: 1px;
+  background: var(--ink);
+  transform: translateY(-0.5px);
+}
+
+.v-track-ticks span:nth-child(1) { top: 0%; }
+.v-track-ticks span:nth-child(2) { top: 25%; }
+.v-track-ticks span:nth-child(3) { top: 50%; }
+.v-track-ticks span:nth-child(4) { top: 75%; }
+.v-track-ticks span:nth-child(5) { top: 100%; }
 
 .v-cube-track .cube-thumb {
   left: 0;
   top: 50%;
+  z-index: 4;
 }
 
 .v-side-icon {
   position: absolute;
-  left: calc(50% + 12px);
-  top: 52%;
+  left: calc(50% + 14px);
+  top: 50%;
+  transform: translateY(-50%);
   width: 13px;
   height: 13px;
   pointer-events: none;
 }
-
 /* ==========================================================================
    SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Dial)
    ========================================================================== */

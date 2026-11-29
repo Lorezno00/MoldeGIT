@@ -1,10 +1,9 @@
 /**
  * ==========================================================================
- * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI
+ * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 1/3)
  * ==========================================================================
  */
 
-// Default font from your folder tree: ./fonts/ROM/ABC ROM/ABCROMTrial-Black.otf
 const DEFAULT_FONT_ENTRY = {
   id: 'default-rom-black',
   name: 'ABCROMTrial-Black.otf',
@@ -13,14 +12,13 @@ const DEFAULT_FONT_ENTRY = {
   fallbackUrl: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/archivoblack/ArchivoBlack-Regular.ttf'
 };
 
-// Dynamic list of loaded font drawers ("Cassetti 3D")
 const fontDrawers = [];
 let activeFontId = null;
 
 // ==========================================================================
 // TYPOGRAPHIC POINTS (`pt`) CONVERSION & RANGES
 // ==========================================================================
-const PT_TO_PX = 96 / 72; // 1.3333333 scene px per pt
+const PT_TO_PX = 96 / 72;
 
 const PARAM_RANGES_PT = {
   blockWidth:   { minPt: 50,   maxPt: 250, stepPt: 1 },
@@ -57,10 +55,13 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
 
+const UI_STYLES_SEQUENCE = ['outline', 'grayscale', 'bw'];
+
 const DEFAULT_STATE = {
   text: 'THE QUICK BROWN FOX\nJUMPS OVER THE LAZY DOG',
   viewMode: 'orthogonal', // 'orthogonal' | 'perspective'
-  colorMode: 'flat',      // 'flat' (Outline) | 'grayscale' | 'bw'
+  colorMode: 'flat',      // 'flat' (Outline) | 'grayscale' | 'bw' (Solo testo 3D)
+  uiStyle: 'outline',     // 'outline' | 'grayscale' | 'bw' (Solo plancia UI)
   bgMode: 'white',        // 'white' | 'black'
   exportFormat: 'png',    // 'png' | 'pdf' | 'svg' | 'obj' | 'jpg'
   blockWidth: 112,        // pt
@@ -68,16 +69,16 @@ const DEFAULT_STATE = {
   twist: 0,               // deg (-180..180)
   taper: 0,               // % (-90..90)
   direction: 50,          // deg (0..360)
-  blockSpacing: 21,       // pt
-  lineSpacing: 24,        // pt
-  strokeWidth: 1.5,       // pt
-  fontSize: 112           // pt
+  blockSpacing: 25,       // pt (2b: Type Spacing)
+  lineSpacing: 50,        // pt (2c: Type Interline)
+  strokeWidth: 0.75,      // pt (2d: General Stroke)
+  fontSize: 116           // pt (2a: Type Size)
 };
 
 const state = { ...DEFAULT_STATE };
 
 // ==========================================================================
-// BLENDER-STYLE SELECTION & LOCAL OVERRIDES STATE
+// SELECTION & LOCAL OVERRIDES STATE
 // ==========================================================================
 const blockOverrides = new Map();
 const pieceOverrides = new Map();
@@ -333,7 +334,7 @@ const fontMetricsCache = new Map();
 const glyphBooleanCache = new Map();
 
 // ==========================================================================
-// DOM REFERENCES (MATCHING YOUR EXACT HTML IDs & CLASSES)
+// DOM REFERENCES
 // ==========================================================================
 const stageEl = document.getElementById('stageContainer');
 const deckPanelEl = document.getElementById('deckPanel');
@@ -343,12 +344,10 @@ const emptyCanvasHintEl = document.getElementById('emptyCanvasHint');
 const hudEl = document.getElementById('stageHud');
 const navHintEl = document.getElementById('navHint');
 
-// Section 1: Font Dropzone & 3D Drawers
 const fontDropWellEl = document.getElementById('fontDropWell');
 const fontDrawersListEl = document.getElementById('fontDrawersList');
 const fontFileInputEl = document.getElementById('fontFileInput');
 
-// Section 2 & 3: Custom 3D Cube Slider Tracks & Value Labels
 const trackEls = {
   fontSize:     document.querySelector('.h-cube-track[data-param="fontSize"]'),
   blockSpacing: document.querySelector('.h-cube-track[data-param="blockSpacing"]'),
@@ -370,7 +369,6 @@ const valDepthEl = document.getElementById('valDepth');
 const valTaperEl = document.getElementById('valTaper');
 const valTwistEl = document.getElementById('valTwist');
 
-// Section 4: View Elevator (4a) & Hinged Brick Direction Dial (4b)
 const elevatorSwitchEl = document.getElementById('elevatorSwitch');
 const btnViewOrthoEl = document.getElementById('btnViewOrtho');
 const btnViewPerspEl = document.getElementById('btnViewPersp');
@@ -378,24 +376,22 @@ const directionDialEl = document.getElementById('directionDial');
 const hingedBrickPivotEl = document.getElementById('hingedBrickPivot');
 const valDirectionEl = document.getElementById('valDirection');
 
-// Section 5: Aspect Latching Buttons
 const aspectButtons = document.querySelectorAll('#aspectControls .latch-row');
-
-// Section 6: Export Big Button & Format Latching Buttons
 const btnExportEl = document.getElementById('btnExport');
 const exportFormatButtons = document.querySelectorAll('#exportFormatControls .format-latch');
 
-// Top-bar Secondary Cube Buttons
 const paramScopeBadgeEl = document.getElementById('paramScopeBadge');
 const btnClearSelectionEl = document.getElementById('btnClearSelection');
 const btnToggleTypingEl = document.getElementById('btnToggleTyping');
+const btnCycleUiStyleEl = document.getElementById('btnCycleUiStyle');
+const uiStyleBtnLabelEl = document.getElementById('uiStyleBtnLabel');
 const btnToggleBgEl = document.getElementById('btnToggleBg');
 const bgBtnLabelEl = document.getElementById('bgBtnLabel');
 const btnResetViewEl = document.getElementById('btnResetView');
 const btnResetParamsEl = document.getElementById('btnResetParams');
 
 // ==========================================================================
-// THREE.JS SCENE & SOLID-OCCLUDED UNIFORM LINE SHADERS
+// THREE.JS SCENE & UNIFORM LINE SHADERS
 // ==========================================================================
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -513,9 +509,9 @@ const selectedLineMaterial = new THREE.ShaderMaterial({
 });
 
 /**
- * Synchronizes canvas colors AND body classes (`aspect-outline`, `aspect-grayscale`, `aspect-bw`, `bg-black`)
+ * Aggiorna SOLO il canvas 3D (sfondo e colore linee dei blocchi)
  */
-function applyVisualThemeAndAspect() {
+function applyCanvasTheme() {
   const isBlack = state.bgMode === 'black';
   const isBW = state.colorMode === 'bw';
   const bgHex = isBlack ? 0x000000 : 0xffffff;
@@ -531,18 +527,29 @@ function applyVisualThemeAndAspect() {
   document.body.classList.toggle('bg-black', isBlack);
   document.body.classList.toggle('bg-white', !isBlack);
 
-  document.body.classList.remove('aspect-outline', 'aspect-grayscale', 'aspect-bw');
-  if (state.colorMode === 'grayscale') {
-    document.body.classList.add('aspect-grayscale');
-  } else if (state.colorMode === 'bw') {
-    document.body.classList.add('aspect-bw');
-  } else {
-    document.body.classList.add('aspect-outline');
-  }
-
   if (bgBtnLabelEl) {
     bgBtnLabelEl.textContent = isBlack ? 'BG: Black' : 'BG: White';
   }
+}
+
+/**
+ * Aggiorna SOLO lo stile della plancia UI in sequenza (1: outline -> 2: grayscale -> 3: bw)
+ */
+function applyDeckUiStyle() {
+  document.body.classList.remove('aspect-outline', 'aspect-grayscale', 'aspect-bw');
+  document.body.classList.add(`aspect-${state.uiStyle}`);
+
+  if (uiStyleBtnLabelEl) {
+    const idx = UI_STYLES_SEQUENCE.indexOf(state.uiStyle) + 1;
+    uiStyleBtnLabelEl.textContent = `UI: ${idx}`;
+  }
+}
+
+function cycleDeckUiStyle() {
+  const currentIdx = UI_STYLES_SEQUENCE.indexOf(state.uiStyle);
+  const nextIdx = (currentIdx + 1) % UI_STYLES_SEQUENCE.length;
+  state.uiStyle = UI_STYLES_SEQUENCE[nextIdx];
+  applyDeckUiStyle();
 }
 
 function updateSelectionMaterials() {
@@ -647,7 +654,7 @@ function resetCameraRig() {
 }
 
 // ==========================================================================
-// 1. FONT DRAG & DROP + 3D DRAWERS ("CASSETTI 3D")
+// 1. FONT DRAG & DROP + 3D DRAWERS
 // ==========================================================================
 function loadFontFromUrl(url) {
   return new Promise((resolve, reject) => {
@@ -804,6 +811,11 @@ function initFontDropZone() {
     }
   });
 
+  fontDropWellEl.addEventListener('click', (e) => {
+    if (e.target.closest('.font-drawer-3d')) return;
+    if (fontFileInputEl) fontFileInputEl.click();
+  });
+
   if (fontFileInputEl) {
     fontFileInputEl.addEventListener('change', (e) => {
       addUploadedFontFiles(e.target.files);
@@ -856,7 +868,7 @@ function initPanelHeightResizer() {
 }
 
 // ==========================================================================
-// INTERACTIVE 3D CUBE SLIDERS (HORIZONTAL `.h-cube-track` & VERTICAL `.v-cube-track`)
+// INTERACTIVE 3D CUBE SLIDERS
 // ==========================================================================
 function getSliderSpec(paramName) {
   switch (paramName) {
@@ -1014,7 +1026,11 @@ function getSliderSpec(paramName) {
   }
 }
 
-function positionCubeThumb(paramName) {
+const CUBE_CENTER_OFFSET_PX = -11;
+const SLIDER_SNAP_RATIOS = [0, 0.25, 0.5, 0.75, 1];
+const SLIDER_SNAP_THRESHOLD = 0.035;
+
+function positionCubeThumb(paramName, forcedRatio = null) {
   const trackEl = trackEls[paramName];
   const spec = getSliderSpec(paramName);
   if (!trackEl || !spec) return;
@@ -1022,21 +1038,30 @@ function positionCubeThumb(paramName) {
   const thumb = trackEl.querySelector('.cube-thumb');
   if (!thumb) return;
 
-  const val = spec.get();
-  const ratio = spec.max > spec.min ? Math.min(1, Math.max(0, (val - spec.min) / (spec.max - spec.min))) : 0;
+  let ratio = forcedRatio;
+  if (ratio === null) {
+    const val = spec.get();
+    ratio = spec.max > spec.min ? Math.min(1, Math.max(0, (val - spec.min) / (spec.max - spec.min))) : 0;
+    for (const snapR of SLIDER_SNAP_RATIOS) {
+      if (Math.abs(ratio - snapR) <= 0.022) {
+        ratio = snapR;
+        break;
+      }
+    }
+  }
 
   if (spec.orientation === 'horizontal') {
-    const travel = Math.max(1, trackEl.clientWidth - 18);
-    thumb.style.left = `${ratio * travel}px`;
+    const barWidth = Math.max(1, trackEl.clientWidth);
+    thumb.style.left = `${ratio * barWidth + CUBE_CENTER_OFFSET_PX}px`;
   } else {
-    // Bottom = min, Top = max
-    const travel = Math.max(1, trackEl.clientHeight - 18);
-    thumb.style.top = `${(1 - ratio) * travel}px`;
+    // ratio = 1 è in alto (top: 0%), ratio = 0 è in basso (top: 100%)
+    const barHeight = Math.max(1, trackEl.clientHeight);
+    thumb.style.top = `${(1 - ratio) * barHeight + CUBE_CENTER_OFFSET_PX}px`;
   }
 }
 
 function updateAll3DSliderThumbs() {
-  Object.keys(trackEls).forEach(positionCubeThumb);
+  Object.keys(trackEls).forEach((name) => positionCubeThumb(name));
 }
 
 function initCustom3DSliders() {
@@ -1045,21 +1070,32 @@ function initCustom3DSliders() {
     const thumb = trackEl.querySelector('.cube-thumb');
     let isDragging = false;
 
-    const applyPointerPosition = (clientX, clientY) => {
+    const applyPointerPosition = (clientX, clientY, disableSnap = false) => {
       const spec = getSliderSpec(paramName);
       if (!spec) return;
 
       const rect = trackEl.getBoundingClientRect();
       let ratio = 0;
+      let snappedRatio = null;
 
       if (spec.orientation === 'horizontal') {
-        const travel = Math.max(1, rect.width - 18);
-        const relX = clientX - rect.left - 7;
-        ratio = Math.min(1, Math.max(0, relX / travel));
+        const barWidth = Math.max(1, rect.width);
+        const relX = clientX - rect.left;
+        ratio = Math.min(1, Math.max(0, relX / barWidth));
       } else {
-        const travel = Math.max(1, rect.height - 18);
-        const relY = clientY - rect.top - 7;
-        ratio = 1 - Math.min(1, Math.max(0, relY / travel));
+        const barHeight = Math.max(1, rect.height);
+        const relY = clientY - rect.top;
+        ratio = 1 - Math.min(1, Math.max(0, relY / barHeight));
+      }
+
+      if (!disableSnap) {
+        for (const snapR of SLIDER_SNAP_RATIOS) {
+          if (Math.abs(ratio - snapR) <= SLIDER_SNAP_THRESHOLD) {
+            ratio = snapR;
+            snappedRatio = snapR;
+            break;
+          }
+        }
       }
 
       const rawVal = spec.min + ratio * (spec.max - spec.min);
@@ -1067,19 +1103,19 @@ function initCustom3DSliders() {
       const clamped = Math.min(spec.max, Math.max(spec.min, Number(stepped.toFixed(4))));
 
       spec.set(clamped);
-      positionCubeThumb(paramName);
+      positionCubeThumb(paramName, snappedRatio);
     };
 
     trackEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       isDragging = true;
       trackEl.setPointerCapture(e.pointerId);
-      applyPointerPosition(e.clientX, e.clientY);
+      applyPointerPosition(e.clientX, e.clientY, e.altKey);
     });
 
     trackEl.addEventListener('pointermove', (e) => {
       if (!isDragging) return;
-      applyPointerPosition(e.clientX, e.clientY);
+      applyPointerPosition(e.clientX, e.clientY, e.altKey);
     });
 
     const stopDrag = () => {
@@ -1089,7 +1125,6 @@ function initCustom3DSliders() {
     trackEl.addEventListener('pointerup', stopDrag);
     trackEl.addEventListener('pointercancel', stopDrag);
 
-    // Keyboard accessibility on each 3D cube thumb
     if (thumb) {
       thumb.addEventListener('keydown', (e) => {
         const spec = getSliderSpec(paramName);
@@ -1109,7 +1144,6 @@ function initCustom3DSliders() {
     }
   });
 }
-
 // ==========================================================================
 // 4B. CLOCKWISE 360° HINGED BRICK ROTARY KNOB WITH 45° MAGNETIC SNAP
 // ==========================================================================
@@ -1195,10 +1229,12 @@ function initDirectionRotaryKnob() {
     }
   });
 }
+/**
+ * ==========================================================================
+ * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 2/3)
+ * ==========================================================================
+ */
 
-// ==========================================================================
-// GLYPH VECTOR EXTRACTION, UNIFORM BLOCK METRICS & 0pt BOOLEAN MERGING
-// ==========================================================================
 const CLIPPER_SCALE = 1000;
 
 function sampleGlyphContours(path, curveSteps = 22) {
@@ -2333,7 +2369,6 @@ function updateDynamicVisibleEdges() {
         cornerRightNormals
       } = ringOutlineData[r];
 
-      // 1. Cap 0 perimeter & hole rings
       const cap0Ring = sliceRings[0];
       const cap0RightN = cornerRightNormals[0];
       const cap0LeftN = cornerLeftNormals[0];
@@ -2364,7 +2399,6 @@ function updateDynamicVisibleEdges() {
         }
       }
 
-      // 2. Cap 1 perimeter & hole rings
       const cap1Ring = sliceRings[numSlices];
       const cap1RightN = cornerRightNormals[numSlices];
       const cap1LeftN = cornerLeftNormals[numSlices];
@@ -2395,7 +2429,6 @@ function updateDynamicVisibleEdges() {
         }
       }
 
-      // 3. Sharp helical corner chains
       for (let i = 0; i < m; i++) {
         if (!isCornerVertex[i]) continue;
 
@@ -2430,7 +2463,6 @@ function updateDynamicVisibleEdges() {
         }
       }
 
-      // 4. Interpolated silhouette curves
       for (let s = 0; s < numSlices; s++) {
         const currRing = sliceRings[s];
         const nextRing = sliceRings[s + 1];
@@ -2499,10 +2531,12 @@ function updateDynamicVisibleEdges() {
     populateUniformLinesGeometry(linesMesh.geometry, segments);
   });
 }
+/**
+ * ==========================================================================
+ * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 3/3)
+ * ==========================================================================
+ */
 
-// ==========================================================================
-// TEXT COMPOSITION, CARET CUBE PLACEMENT & SCENE REBUILD
-// ==========================================================================
 function isCanvasTypingActive() {
   return document.activeElement === hiddenTextInputEl;
 }
@@ -2715,9 +2749,6 @@ function rebuildScene() {
   renderScene();
 }
 
-// ==========================================================================
-// RENDERING (ORTHOGONAL VS 3D PERSPECTIVE)
-// ==========================================================================
 function updateCameras() {
   const width = stageEl.clientWidth || 1;
   const height = stageEl.clientHeight || 1;
@@ -2850,7 +2881,7 @@ function renderScene() {
 }
 
 // ==========================================================================
-// FULL MULTI-FORMAT EXPORT ENGINE (.PNG, .JPG, .SVG, .PDF, .OBJ)
+// EXPORT ENGINE (.PNG, .JPG, .SVG, .PDF, .OBJ)
 // ==========================================================================
 function triggerDownload(blobOrUrl, filename) {
   const link = document.createElement('a');
@@ -3068,7 +3099,7 @@ function executeExport() {
 }
 
 // ==========================================================================
-// 3D & OBLIQUE ORTHOGRAPHIC RAYCASTING FOR BLOCK / PIECE PICKING
+// RAYCASTING, DIRECT TYPING, NAVIGATION & INLINE NUMERIC EDITORS
 // ==========================================================================
 const raycaster = new THREE.Raycaster();
 
@@ -3106,13 +3137,8 @@ function pickPieceAtClientCoords(clientX, clientY) {
   };
 }
 
-// ==========================================================================
-// DIRECT CANVAS TYPING & BLENDER-STYLE NAVIGATION
-// ==========================================================================
 function focusDirectTextInput() {
-  if (hasActiveSelection()) {
-    clearSelection(true);
-  }
+  if (hasActiveSelection()) clearSelection(true);
   const wasFocused = isCanvasTypingActive();
   hiddenTextInputEl.focus({ preventScroll: true });
   if (!wasFocused) {
@@ -3177,14 +3203,7 @@ function initDirectCanvasTyping() {
       blurDirectTextInput();
       return;
     }
-    if (
-      e.key === 'ArrowLeft' ||
-      e.key === 'ArrowRight' ||
-      e.key === 'ArrowUp' ||
-      e.key === 'ArrowDown' ||
-      e.key === 'Home' ||
-      e.key === 'End'
-    ) {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
       requestAnimationFrame(() => {
         resetCursorBlink();
         rebuildScene();
@@ -3197,20 +3216,15 @@ function initDirectCanvasTyping() {
     if (active && active !== document.body && active !== stageEl) return;
 
     if (e.key === 'Escape') {
-      if (hasActiveSelection()) {
-        clearSelection(true);
-      }
+      if (hasActiveSelection()) clearSelection(true);
       return;
     }
-
     if ((e.key === 'Backspace' || e.key === 'Delete') && hasActiveSelection()) {
       e.preventDefault();
       resetSelectedOverrides();
       return;
     }
-
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-
     if (!hasActiveSelection() && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter')) {
       focusDirectTextInput();
     }
@@ -3250,11 +3264,8 @@ function initStageNavigation() {
       cameraRig.orthoPanY += dy / cameraRig.orthoZoom;
     } else {
       const isPan = pointerButton === 2 || pointerButton === 1 || e.shiftKey;
-      if (isPan) {
-        panPerspective(dx, dy);
-      } else {
-        orbitPerspective(dx, dy);
-      }
+      if (isPan) panPerspective(dx, dy);
+      else orbitPerspective(dx, dy);
     }
     renderScene();
   });
@@ -3267,20 +3278,14 @@ function initStageNavigation() {
         if (hit) {
           if (isCanvasTypingActive()) blurDirectTextInput();
           if (e.shiftKey) {
-            if (selection.mode === 'piece') {
-              togglePieceInSelection(hit.charIdx, hit.pieceIdx);
-            } else {
-              toggleBlockGroupInSelection(hit.charIndices);
-            }
+            if (selection.mode === 'piece') togglePieceInSelection(hit.charIdx, hit.pieceIdx);
+            else toggleBlockGroupInSelection(hit.charIndices);
           } else {
             selectSingleBlockGroup(hit.charIndices);
           }
         } else {
-          if (hasActiveSelection()) {
-            clearSelection(true);
-          } else if (state.text.length === 0) {
-            focusDirectTextInput();
-          }
+          if (hasActiveSelection()) clearSelection(true);
+          else if (state.text.length === 0) focusDirectTextInput();
         }
       }
     }
@@ -3292,11 +3297,8 @@ function initStageNavigation() {
     const hit = pickPieceAtClientCoords(e.clientX, e.clientY);
     if (hit) {
       if (isCanvasTypingActive()) blurDirectTextInput();
-      if (e.shiftKey) {
-        togglePieceInSelection(hit.charIdx, hit.pieceIdx);
-      } else {
-        selectSinglePiece(hit.charIdx, hit.pieceIdx);
-      }
+      if (e.shiftKey) togglePieceInSelection(hit.charIdx, hit.pieceIdx);
+      else selectSinglePiece(hit.charIdx, hit.pieceIdx);
     } else {
       focusDirectTextInput();
     }
@@ -3306,7 +3308,6 @@ function initStageNavigation() {
     'wheel',
     (e) => {
       e.preventDefault();
-
       if (state.viewMode === 'orthogonal') {
         if (e.ctrlKey || e.metaKey) {
           const factor = Math.exp(-e.deltaY * 0.008);
@@ -3349,9 +3350,6 @@ function panPerspective(dx, dy) {
   cameraRig.target.addScaledVector(up, dy * panSpeed);
 }
 
-// ==========================================================================
-// DIRECT NUMERIC INPUT EDITING (CLICK ON TINY VALUE LABELS)
-// ==========================================================================
 function makeInlineEditableValue(valEl, spec) {
   if (!valEl) return;
   valEl.addEventListener('click', (e) => {
@@ -3432,79 +3430,38 @@ function makeInlineEditableValue(valEl, spec) {
 function initInlineNumericEditors() {
   makeInlineEditableValue(valSizeEl, {
     getValue: () => state.fontSize,
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.fontSize.minPt,
-      max: PARAM_RANGES_PT.fontSize.maxPt,
-      step: 1,
-      decimals: 1
-    }),
-    applyValue: (valPt) => {
-      state.fontSize = valPt;
-      enforceBlockWidthConstraints();
-      rebuildScene();
-    }
+    getBounds: () => ({ min: PARAM_RANGES_PT.fontSize.minPt, max: PARAM_RANGES_PT.fontSize.maxPt, step: 1, decimals: 1 }),
+    applyValue: (valPt) => { state.fontSize = valPt; enforceBlockWidthConstraints(); rebuildScene(); }
   });
 
   makeInlineEditableValue(valSpacingEl, {
     getValue: () => state.blockSpacing,
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.blockSpacing.minPt,
-      max: PARAM_RANGES_PT.blockSpacing.maxPt,
-      step: 1,
-      decimals: 1
-    }),
-    applyValue: (valPt) => {
-      state.blockSpacing = valPt;
-      rebuildScene();
-    }
+    getBounds: () => ({ min: PARAM_RANGES_PT.blockSpacing.minPt, max: PARAM_RANGES_PT.blockSpacing.maxPt, step: 1, decimals: 1 }),
+    applyValue: (valPt) => { state.blockSpacing = valPt; rebuildScene(); }
   });
 
   makeInlineEditableValue(valLineSpacingEl, {
     getValue: () => state.lineSpacing,
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.lineSpacing.minPt,
-      max: PARAM_RANGES_PT.lineSpacing.maxPt,
-      step: 1,
-      decimals: 1
-    }),
-    applyValue: (valPt) => {
-      state.lineSpacing = valPt;
-      rebuildScene();
-    }
+    getBounds: () => ({ min: PARAM_RANGES_PT.lineSpacing.minPt, max: PARAM_RANGES_PT.lineSpacing.maxPt, step: 1, decimals: 1 }),
+    applyValue: (valPt) => { state.lineSpacing = valPt; rebuildScene(); }
   });
 
   makeInlineEditableValue(valStrokeEl, {
     getValue: () => state.strokeWidth,
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.strokeWidth.minPt,
-      max: PARAM_RANGES_PT.strokeWidth.maxPt,
-      step: 0.25,
-      decimals: 2
-    }),
-    applyValue: (valPt) => {
-      state.strokeWidth = valPt;
-      syncControlsUI();
-      renderScene();
-    }
+    getBounds: () => ({ min: PARAM_RANGES_PT.strokeWidth.minPt, max: PARAM_RANGES_PT.strokeWidth.maxPt, step: 0.25, decimals: 2 }),
+    applyValue: (valPt) => { state.strokeWidth = valPt; syncControlsUI(); renderScene(); }
   });
 
   makeInlineEditableValue(valWidthEl, {
     getValue: () => {
-      if (selection.mode === 'block' && selection.activeBlock !== null) {
-        return getEffectiveBlockParams(selection.activeBlock).blockWidth;
-      }
+      if (selection.mode === 'block' && selection.activeBlock !== null) return getEffectiveBlockParams(selection.activeBlock).blockWidth;
       if (selection.mode === 'piece' && selection.activePiece !== null) {
         const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
         return getEffectivePieceParams(charIdx, pieceIdx).widthPt;
       }
       return state.blockWidth;
     },
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.blockWidth.minPt,
-      max: PARAM_RANGES_PT.blockWidth.maxPt,
-      step: 0.5,
-      decimals: 1
-    }),
+    getBounds: () => ({ min: PARAM_RANGES_PT.blockWidth.minPt, max: PARAM_RANGES_PT.blockWidth.maxPt, step: 0.5, decimals: 1 }),
     applyValue: (valPt) => {
       if (hasActiveSelection()) applyLocalParamChange('blockWidth', valPt);
       else state.blockWidth = valPt;
@@ -3514,21 +3471,14 @@ function initInlineNumericEditors() {
 
   makeInlineEditableValue(valDepthEl, {
     getValue: () => {
-      if (selection.mode === 'block' && selection.activeBlock !== null) {
-        return getEffectiveBlockParams(selection.activeBlock).depth;
-      }
+      if (selection.mode === 'block' && selection.activeBlock !== null) return getEffectiveBlockParams(selection.activeBlock).depth;
       if (selection.mode === 'piece' && selection.activePiece !== null) {
         const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
         return getEffectivePieceParams(charIdx, pieceIdx).depth;
       }
       return state.depth;
     },
-    getBounds: () => ({
-      min: PARAM_RANGES_PT.depth.minPt,
-      max: PARAM_RANGES_PT.depth.maxPt,
-      step: 1,
-      decimals: 1
-    }),
+    getBounds: () => ({ min: PARAM_RANGES_PT.depth.minPt, max: PARAM_RANGES_PT.depth.maxPt, step: 1, decimals: 1 }),
     applyValue: (valPt) => {
       if (hasActiveSelection()) applyLocalParamChange('depth', valPt);
       else state.depth = valPt;
@@ -3538,9 +3488,7 @@ function initInlineNumericEditors() {
 
   makeInlineEditableValue(valTaperEl, {
     getValue: () => {
-      if (selection.mode === 'block' && selection.activeBlock !== null) {
-        return getEffectiveBlockParams(selection.activeBlock).taper;
-      }
+      if (selection.mode === 'block' && selection.activeBlock !== null) return getEffectiveBlockParams(selection.activeBlock).taper;
       if (selection.mode === 'piece' && selection.activePiece !== null) {
         const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
         return getEffectivePieceParams(charIdx, pieceIdx).taper;
@@ -3557,9 +3505,7 @@ function initInlineNumericEditors() {
 
   makeInlineEditableValue(valTwistEl, {
     getValue: () => {
-      if (selection.mode === 'block' && selection.activeBlock !== null) {
-        return getEffectiveBlockParams(selection.activeBlock).twist;
-      }
+      if (selection.mode === 'block' && selection.activeBlock !== null) return getEffectiveBlockParams(selection.activeBlock).twist;
       if (selection.mode === 'piece' && selection.activePiece !== null) {
         const { charIdx, pieceIdx } = parsePieceKey(selection.activePiece);
         return getEffectivePieceParams(charIdx, pieceIdx).twist;
@@ -3587,18 +3533,16 @@ function initInlineNumericEditors() {
 }
 
 // ==========================================================================
-// UI SYNCHRONIZATION & INITIALIZATION
+// UI SYNCHRONIZATION & BOOTSTRAP
 // ==========================================================================
 function updateNavHintText() {
   if (!navHintEl) return;
   if (selection.mode === 'block' && selection.blocks.size > 0) {
-    navHintEl.textContent =
-      'Block selected · Double-click piece to isolate · Shift+click multi-select · Esc deselect';
+    navHintEl.textContent = 'Block selected · Double-click piece to isolate · Shift+click multi-select · Esc deselect';
     return;
   }
   if (selection.mode === 'piece' && selection.pieces.size > 0) {
-    navHintEl.textContent =
-      'Solid piece selected · Shift+click another piece · Esc deselect';
+    navHintEl.textContent = 'Solid piece selected · Shift+click another piece · Esc deselect';
     return;
   }
   navHintEl.textContent =
@@ -3654,20 +3598,17 @@ function syncControlsUI() {
 
   enforceBlockWidthConstraints();
 
-  // Section 2: Type
   if (valSizeEl) valSizeEl.textContent = formatPt(state.fontSize, false);
   if (valSpacingEl) valSpacingEl.textContent = formatPt(state.blockSpacing, false);
   if (valLineSpacingEl) valLineSpacingEl.textContent = formatPt(state.lineSpacing, false);
   if (valStrokeEl) valStrokeEl.textContent = formatPt(state.strokeWidth, true);
 
-  // Section 3: Block
   if (valDepthEl) valDepthEl.textContent = formatPt(targetDepth, false);
   if (valTaperEl) valTaperEl.textContent = formatTaperValue(targetTaper);
   if (valTwistEl) valTwistEl.textContent = `${targetTwist}°`;
 
   updateAll3DSliderThumbs();
 
-  // Section 4: View Elevator & Direction Brick
   const isPersp = state.viewMode === 'perspective';
   if (elevatorSwitchEl) {
     elevatorSwitchEl.classList.toggle('is-perspective', isPersp);
@@ -3677,14 +3618,12 @@ function syncControlsUI() {
   if (btnViewPerspEl) btnViewPerspEl.classList.toggle('active', isPersp);
   updateDirectionBrickVisual();
 
-  // Section 5: Aspect Latching Buttons
   aspectButtons.forEach((btn) => {
     const active = btn.dataset.color === state.colorMode;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
 
-  // Section 6: Export Format Latching Buttons
   exportFormatButtons.forEach((btn) => {
     const active = btn.dataset.format === state.exportFormat;
     btn.classList.toggle('active', active);
@@ -3700,7 +3639,7 @@ function setViewMode(mode) {
 
 function setColorMode(mode) {
   state.colorMode = mode;
-  applyVisualThemeAndAspect();
+  applyCanvasTheme();
   syncControlsUI();
   rebuildScene();
 }
@@ -3717,50 +3656,35 @@ function initUI() {
   initDirectionRotaryKnob();
   initInlineNumericEditors();
   syncControlsUI();
-  applyVisualThemeAndAspect();
+  applyCanvasTheme();
+  applyDeckUiStyle();
 
-  // 4a. Elevator switch toggle (Orthogonal <-> Perspective)
   if (elevatorSwitchEl) {
     elevatorSwitchEl.addEventListener('click', () => {
       setViewMode(state.viewMode === 'orthogonal' ? 'perspective' : 'orthogonal');
     });
     elevatorSwitchEl.addEventListener('keydown', (e) => {
-      if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      if ([' ', 'Enter', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
         e.preventDefault();
         setViewMode(state.viewMode === 'orthogonal' ? 'perspective' : 'orthogonal');
       }
     });
   }
-  if (btnViewOrthoEl) {
-    btnViewOrthoEl.addEventListener('click', () => setViewMode('orthogonal'));
-  }
-  if (btnViewPerspEl) {
-    btnViewPerspEl.addEventListener('click', () => setViewMode('perspective'));
-  }
+  if (btnViewOrthoEl) btnViewOrthoEl.addEventListener('click', () => setViewMode('orthogonal'));
+  if (btnViewPerspEl) btnViewPerspEl.addEventListener('click', () => setViewMode('perspective'));
 
-  // 5. Aspect mechanical latching buttons (mutually exclusive)
+  // 5. Pulsanti Aspect -> agiscono SOLO sul testo 3D
   aspectButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setColorMode(btn.dataset.color);
-    });
+    btn.addEventListener('click', () => setColorMode(btn.dataset.color));
   });
 
-  // 6a..6e. Export format mechanical latching buttons (mutually exclusive)
+  // 6a..6e. Pulsanti formato export
   exportFormatButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setExportFormat(btn.dataset.format);
-    });
+    btn.addEventListener('click', () => setExportFormat(btn.dataset.format));
   });
 
-  // 6. Big Export Button
-  if (btnExportEl) {
-    btnExportEl.addEventListener('click', executeExport);
-  }
-
-  // Top-bar secondary cube buttons
-  if (btnClearSelectionEl) {
-    btnClearSelectionEl.addEventListener('click', () => clearSelection(true));
-  }
+  if (btnExportEl) btnExportEl.addEventListener('click', executeExport);
+  if (btnClearSelectionEl) btnClearSelectionEl.addEventListener('click', () => clearSelection(true));
 
   if (btnToggleTypingEl) {
     btnToggleTypingEl.addEventListener('click', () => {
@@ -3769,10 +3693,15 @@ function initUI() {
     });
   }
 
+  // Pulsante singolo in alto per ciclare i 3 stili della plancia in sequenza
+  if (btnCycleUiStyleEl) {
+    btnCycleUiStyleEl.addEventListener('click', cycleDeckUiStyle);
+  }
+
   if (btnToggleBgEl) {
     btnToggleBgEl.addEventListener('click', () => {
       state.bgMode = state.bgMode === 'white' ? 'black' : 'white';
-      applyVisualThemeAndAspect();
+      applyCanvasTheme();
       rebuildScene();
     });
   }
@@ -3791,11 +3720,16 @@ function initUI() {
         return;
       }
       const preservedText = state.text;
-      Object.assign(state, DEFAULT_STATE, { text: preservedText });
+      const preservedUiStyle = state.uiStyle;
+      Object.assign(state, DEFAULT_STATE, {
+        text: preservedText,
+        uiStyle: preservedUiStyle
+      });
       blockOverrides.clear();
       pieceOverrides.clear();
       syncControlsUI();
-      applyVisualThemeAndAspect();
+      applyCanvasTheme();
+      applyDeckUiStyle();
       rebuildScene();
     });
   }
@@ -3809,9 +3743,6 @@ function handleResize() {
   renderScene();
 }
 
-// ==========================================================================
-// BOOTSTRAP APPLICATION
-// ==========================================================================
 (async function bootstrap() {
   initUI();
   initDirectCanvasTyping();

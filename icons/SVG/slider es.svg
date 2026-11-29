@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 322.15 110.72">
+  <defs>
+    <style>
+      .cls-1 {
+        font-size: 10px;
+        letter-spacing: .04em;
+      }
+
+      .cls-2 {
+        letter-spacing: 0em;
+      }
+
+      .cls-3 {
+        stroke-width: .5px;
+      }
+
+      .cls-3, .cls-4 {
+        fill: none;
+        stroke: #000;
+        stroke-miterlimit: 10;
+      }
+
+      .cls-5 {
+        font-size: 14px;
+        letter-spacing: .04em;
+      }
+
+      .cls-6 {
+        font-size: 12px;
+      }
+
+      .cls-6, .cls-7 {
+        font-family: 'FractulVariable_230.000wght_0ital', 'Fractul Variable';
+        font-variation-settings: 'wght' 230;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
+    <text class="cls-6" transform="translate(.25 10.14)"><tspan class="cls-2" x="0" y="0">T</tspan><tspan x="6.56" y="0">YPE</tspan></text>
+    <line class="cls-4" x1="140.05" y1="20.15" x2=".25" y2="20.15"/>
+    <line class="cls-4" x1="161" y1="20.15" x2="294.65" y2="20.15"/>
+    <text class="cls-7" transform="translate(304.73 22.74)"><tspan class="cls-1" x="0" y="0">A</tspan><tspan class="cls-5" x="7.49" y="0">A</tspan></text>
+    <g>
+      <polygon class="cls-4" points="140.05 15.53 140.05 31.86 144.46 36.27 161 36.48 161 20.15 156.38 15.53 140.05 15.53"/>
+      <polyline class="cls-4" points="140.05 31.86 156.38 31.86 156.38 15.53"/>
+      <line class="cls-4" x1="161" y1="36.48" x2="156.38" y2="31.86"/>
+    </g>
+    <line class="cls-3" x1="293.89" y1="28.15" x2="293.89" y2="36.63"/>
+    <line class="cls-3" x1=".25" y1="28.15" x2=".25" y2="36.63"/>
+    <line class="cls-3" x1="80.62" y1="28.15" x2="80.62" y2="36.63"/>
+    <line class="cls-3" x1="220.43" y1="28.15" x2="220.43" y2="36.63"/>
+    <line class="cls-3" x1="80.62" y1="101.88" x2="80.62" y2="110.36"/>
+    <line class="cls-3" x1="220.43" y1="101.88" x2="220.43" y2="110.36"/>
+    <text class="cls-6" transform="translate(.25 83.87)"><tspan class="cls-2" x="0" y="0">T</tspan><tspan x="6.56" y="0">YPE</tspan></text>
+    <line class="cls-4" x1="161" y1="93.88" x2=".25" y2="93.88"/>
+    <line class="cls-4" x1="181.94" y1="93.88" x2="294.65" y2="93.88"/>
+    <text class="cls-7" transform="translate(304.73 96.47)"><tspan class="cls-1" x="0" y="0">A</tspan><tspan class="cls-5" x="7.49" y="0">A</tspan></text>
+    <g>
+      <polygon class="cls-4" points="161 89.26 161 105.59 165.4 110 181.94 110.21 181.94 93.88 177.33 89.26 161 89.26"/>
+      <polyline class="cls-4" points="161 105.59 177.33 105.59 177.33 89.26"/>
+      <line class="cls-4" x1="181.94" y1="110.21" x2="177.33" y2="105.59"/>
+    </g>
+    <line class="cls-3" x1="293.89" y1="101.88" x2="293.89" y2="110.36"/>
+    <line class="cls-3" x1=".25" y1="101.88" x2=".25" y2="110.36"/>
+  </g>
+</svg>

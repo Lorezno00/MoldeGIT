@@ -38,6 +38,9 @@ JUMPS OVER THE LAZY DOG</textarea>
           <button type="button" class="cube-btn" id="btnToggleTyping" title="Type directly on canvas">
             <span class="cube-btn-face">Type Text</span>
           </button>
+          <button type="button" class="cube-btn" id="btnCycleUiStyle" title="Cicla stile plancia (1 → 2 → 3)">
+            <span class="cube-btn-face" id="uiStyleBtnLabel">UI: 1</span>
+          </button>
           <button type="button" class="cube-btn" id="btnToggleBg" title="Toggle White / Black Background">
             <span class="cube-btn-face" id="bgBtnLabel">BG: White</span>
           </button>
@@ -68,19 +71,27 @@ JUMPS OVER THE LAZY DOG</textarea>
       </div>
 
       <div class="deck-inner">
-        <!-- SECTION 1: Drop your OTF + 3D Font Drawers (Cassetti 3D) -->
+       <!-- SECTION 1: Drop your OTF + 3D Recessed Cavity & Flush Font Drawers -->
         <section class="deck-col deck-col-fonts" aria-label="Font Drawers">
-          <div class="deck-header-row">
+          <div class="deck-header-row deck-header-fonts">
             <span class="deck-label">Drop your OTF</span>
             <span class="deck-arrow">↓</span>
           </div>
 
-          <div class="font-drop-well" id="fontDropWell">
+          <div class="font-drop-well" id="fontDropWell" title="Trascina qui un file .OTF/.TTF oppure clicca">
+            <!-- Cassetti font impilati a filo in alto -->
             <div class="font-drawers-list" id="fontDrawersList"></div>
-            <label class="font-drop-empty-zone" id="fontDropZone" title="Drop .otf / .ttf files here or click to browse">
-              <span>+ Drop .OTF / Click</span>
-              <input type="file" id="fontFileInput" accept=".otf,.ttf,.woff" multiple />
-            </label>
+
+            <!-- Cavità 3D sottostante (inizia esattamente sotto i cassetti) -->
+            <div class="well-cavity" aria-hidden="true">
+              <div class="well-recess-top"></div>
+              <div class="well-recess-left"></div>
+              <svg class="well-recess-corner" viewBox="0 0 10 10" preserveAspectRatio="none">
+                <line x1="0" y1="0" x2="10" y2="10" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" />
+              </svg>
+            </div>
+
+            <input type="file" id="fontFileInput" accept=".otf,.ttf,.woff" multiple hidden />
           </div>
         </section>
 
@@ -96,7 +107,7 @@ JUMPS OVER THE LAZY DOG</textarea>
               <div class="h-slider-main">
                 <div class="h-cube-track" data-param="fontSize">
                   <div class="h-track-line"></div>
-                  <div class="h-track-ticks"><span></span><span></span></div>
+                  <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="cube-thumb" id="thumbSize" role="slider" tabindex="0" aria-label="Type Size">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
@@ -115,7 +126,7 @@ JUMPS OVER THE LAZY DOG</textarea>
               <div class="h-slider-main">
                 <div class="h-cube-track" data-param="blockSpacing">
                   <div class="h-track-line"></div>
-                  <div class="h-track-ticks"><span></span><span></span></div>
+                  <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="cube-thumb" id="thumbSpacing" role="slider" tabindex="0" aria-label="Type Spacing">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
@@ -134,7 +145,7 @@ JUMPS OVER THE LAZY DOG</textarea>
               <div class="h-slider-main">
                 <div class="h-cube-track" data-param="lineSpacing">
                   <div class="h-track-line"></div>
-                  <div class="h-track-ticks"><span></span><span></span></div>
+                  <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="cube-thumb" id="thumbLineSpacing" role="slider" tabindex="0" aria-label="Type Interline">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
@@ -153,7 +164,7 @@ JUMPS OVER THE LAZY DOG</textarea>
               <div class="h-slider-main">
                 <div class="h-cube-track" data-param="strokeWidth">
                   <div class="h-track-line"></div>
-                  <div class="h-track-ticks"><span></span><span></span></div>
+                  <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="cube-thumb" id="thumbStroke" role="slider" tabindex="0" aria-label="General Stroke">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
@@ -181,6 +192,7 @@ JUMPS OVER THE LAZY DOG</textarea>
               <div class="v-slider-stage">
                 <div class="v-cube-track" data-param="blockWidth">
                   <div class="v-track-line"></div>
+                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="cube-thumb" id="thumbWidth" role="slider" tabindex="0" aria-label="Block Width">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
@@ -197,6 +209,7 @@ JUMPS OVER THE LAZY DOG</textarea>
               <div class="v-slider-stage">
                 <div class="v-cube-track" data-param="depth">
                   <div class="v-track-line"></div>
+                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="cube-thumb" id="thumbDepth" role="slider" tabindex="0" aria-label="Block Depth">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
@@ -213,6 +226,7 @@ JUMPS OVER THE LAZY DOG</textarea>
               <div class="v-slider-stage">
                 <div class="v-cube-track" data-param="taper">
                   <div class="v-track-line"></div>
+                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="cube-thumb" id="thumbTaper" role="slider" tabindex="0" aria-label="Block Taper">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
@@ -229,6 +243,7 @@ JUMPS OVER THE LAZY DOG</textarea>
               <div class="v-slider-stage">
                 <div class="v-cube-track" data-param="twist">
                   <div class="v-track-line"></div>
+                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="cube-thumb" id="thumbTwist" role="slider" tabindex="0" aria-label="Block Twist">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
@@ -241,7 +256,6 @@ JUMPS OVER THE LAZY DOG</textarea>
             </div>
           </div>
         </section>
-
         <!-- SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Knob) -->
         <section class="deck-col deck-col-view" aria-label="View Controls">
           <div class="deck-header-row">
@@ -296,7 +310,7 @@ JUMPS OVER THE LAZY DOG</textarea>
           </div>
         </section>
 
-        <!-- SECTION 5: ASPECT (5a Grayscale, 5b Outline, 5c BN Assoluto Latching Buttons) -->
+        <!-- SECTION 5: ASPECT (5a Grayscale, 5b Outline, 5c BN Assoluto Latching Buttons — Text Only) -->
         <section class="deck-col deck-col-aspect" aria-label="Aspect Mode">
           <div class="deck-header-row">
             <span class="deck-label">ASPECT</span>
@@ -304,7 +318,7 @@ JUMPS OVER THE LAZY DOG</textarea>
 
           <div class="aspect-stack" id="aspectControls">
             <!-- 5a: Grayscale -->
-            <button type="button" class="latch-row" data-color="grayscale" title="Grayscale Shading">
+            <button type="button" class="latch-row" data-color="grayscale" title="Text Shading: Grayscale">
               <span class="latch-cube">
                 <span class="cube-front"></span>
                 <span class="cube-right"></span>
@@ -314,7 +328,7 @@ JUMPS OVER THE LAZY DOG</textarea>
             </button>
 
             <!-- 5b: Outline (Flat / Pure Outline) -->
-            <button type="button" class="latch-row active" data-color="flat" title="Outline Mode">
+            <button type="button" class="latch-row active" data-color="flat" title="Text Shading: Outline">
               <span class="latch-cube">
                 <span class="cube-front"></span>
                 <span class="cube-right"></span>
@@ -324,7 +338,7 @@ JUMPS OVER THE LAZY DOG</textarea>
             </button>
 
             <!-- 5c: B&W Assoluto -->
-            <button type="button" class="latch-row" data-color="bw" title="Absolute Black & White">
+            <button type="button" class="latch-row" data-color="bw" title="Text Shading: Absolute Black & White">
               <span class="latch-cube">
                 <span class="cube-front"></span>
                 <span class="cube-right"></span>

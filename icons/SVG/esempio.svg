@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 321.45 239.65">
+  <defs>
+    <style>
+      .cls-1 {
+        letter-spacing: 0em;
+      }
+
+      .cls-2 {
+        fill: none;
+        stroke: #000;
+        stroke-miterlimit: 10;
+      }
+
+      .cls-3 {
+        letter-spacing: -.06em;
+      }
+
+      .cls-4 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-5 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-6 {
+        letter-spacing: -.05em;
+      }
+
+      .cls-7 {
+        letter-spacing: -.03em;
+      }
+
+      .cls-8 {
+        letter-spacing: -.04em;
+      }
+
+      .cls-9 {
+        letter-spacing: -.04em;
+      }
+
+      .cls-10 {
+        font-family: FractulVariable-Medium, 'Fractul Variable';
+        font-size: 14px;
+        font-variation-settings: 'wght' 500;
+        font-weight: 500;
+        letter-spacing: .04em;
+      }
+
+      .cls-11 {
+        font-family: 'FractulVariable_230.000wght_0ital', 'Fractul Variable';
+        font-size: 12px;
+        font-variation-settings: 'wght' 230;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
+    <rect class="cls-2" x="173.75" y="21.58" width="147.2" height="217.57"/>
+    <line class="cls-2" x1="178.75" y1="58.69" x2="178.75" y2="239.15"/>
+    <text class="cls-11" transform="translate(173.75 11.45)"><tspan x="0" y="0">D</tspan><tspan class="cls-8" x="9.04" y="0">r</tspan><tspan x="12.78" y="0">op </tspan><tspan class="cls-7" x="31.55" y="0">y</tspan><tspan x="38" y="0">our </tspan><tspan class="cls-3" x="60.24" y="0">O</tspan><tspan class="cls-1" x="69.35" y="0">TF </tspan></text>
+    <text class="cls-11" transform="translate(313.02 11.45)"><tspan x="0" y="0">↓</tspan></text>
+    <text class="cls-11" transform="translate(303.02 40.41)"><tspan x="0" y="0">x</tspan></text>
+    <text class="cls-11" transform="translate(202.75 42.04)"><tspan x="0" y="0">Ga</tspan><tspan class="cls-5" x="16.52" y="0">y</tspan><tspan x="23.17" y="0">si</tspan><tspan class="cls-6" x="30.74" y="0">r</tspan><tspan class="cls-4" x="34.28" y="0">.</tspan><tspan class="cls-9" x="36.65" y="0">o</tspan><tspan class="cls-5" x="43.79" y="0">t</tspan><tspan x="48.29" y="0">f - 5MB</tspan></text>
+    <text class="cls-10" transform="translate(183.75 42.66)"><tspan x="0" y="0">T</tspan></text>
+    <polyline class="cls-2" points="320.95 59.23 178.75 59.23 173.75 54.23 173.75 21.58"/>
+    <line class="cls-2" x1="320.95" y1="54.23" x2="173.75" y2="54.23"/>
+    <rect class="cls-2" x=".5" y="20.27" width="147.2" height="217.57"/>
+    <line class="cls-2" x1="5.5" y1="25.27" x2="5.5" y2="237.84"/>
+    <text class="cls-11" transform="translate(.5 10.14)"><tspan x="0" y="0">D</tspan><tspan class="cls-8" x="9.04" y="0">r</tspan><tspan x="12.78" y="0">op </tspan><tspan class="cls-7" x="31.55" y="0">y</tspan><tspan x="38" y="0">our </tspan><tspan class="cls-3" x="60.24" y="0">O</tspan><tspan class="cls-1" x="69.35" y="0">TF </tspan></text>
+    <text class="cls-11" transform="translate(139.77 10.14)"><tspan x="0" y="0">↓</tspan></text>
+    <polyline class="cls-2" points="147.7 25.27 5.5 25.27 .5 20.27 .5 20.27"/>
+  </g>
+</svg>

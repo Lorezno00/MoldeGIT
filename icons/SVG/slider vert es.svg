@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 103.63 217">
+  <defs>
+    <style>
+      .cls-1 {
+        stroke-width: .5px;
+      }
+
+      .cls-1, .cls-2 {
+        fill: none;
+        stroke: #000;
+        stroke-miterlimit: 10;
+      }
+
+      .cls-3 {
+        font-family: 'FractulVariable_230.000wght_0ital', 'Fractul Variable';
+        font-size: 8.81px;
+        font-variation-settings: 'wght' 230;
+        letter-spacing: -.71em;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
+    <line class="cls-2" x1="5.11" y1="118.69" x2="5.11" y2="217"/>
+    <line class="cls-2" x1="5.11" y1="97.74" x2="5.11" y2="0"/>
+    <g>
+      <polygon class="cls-2" points=".5 97.74 .5 114.07 4.9 118.47 21.44 118.69 21.44 102.35 16.83 97.74 .5 97.74"/>
+      <polyline class="cls-2" points=".5 114.07 16.83 114.07 16.83 97.74"/>
+      <line class="cls-2" x1="21.44" y1="118.69" x2="16.83" y2="114.07"/>
+    </g>
+    <g>
+      <text class="cls-3" transform="translate(30.79 118.92)"><tspan x="0" y="0">⟵⟶</tspan></text>
+      <rect class="cls-1" x="32.37" y="105.13" width="9.34" height="5.86"/>
+    </g>
+    <line class="cls-2" x1="65.15" y1="88.57" x2="65.15" y2="217"/>
+    <line class="cls-2" x1="65.15" y1="67.84" x2="65.15" y2="0"/>
+    <g>
+      <polygon class="cls-2" points="60.53 67.84 60.53 84.17 64.94 88.57 81.48 88.79 81.48 72.45 76.87 67.84 60.53 67.84"/>
+      <polyline class="cls-2" points="60.53 84.17 76.87 84.17 76.87 67.84"/>
+      <line class="cls-2" x1="81.48" y1="88.79" x2="76.87" y2="84.17"/>
+    </g>
+    <g>
+      <text class="cls-3" transform="translate(90.83 118.92)"><tspan x="0" y="0">⟵⟶</tspan></text>
+      <rect class="cls-1" x="92.41" y="105.13" width="9.34" height="5.86"/>
+    </g>
+  </g>
+</svg>
