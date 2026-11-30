@@ -1,6 +1,6 @@
 /**
  * ==========================================================================
- * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 1/3)
+ * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 1/2)
  * ==========================================================================
  */
 
@@ -395,6 +395,7 @@ const btnResetParamsEl = document.getElementById('btnResetParams');
 // ==========================================================================
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
+  alpha: true,
   preserveDrawingBuffer: true
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -508,9 +509,6 @@ const selectedLineMaterial = new THREE.ShaderMaterial({
   depthWrite: false
 });
 
-/**
- * Aggiorna SOLO il canvas 3D (sfondo e colore linee dei blocchi)
- */
 function applyCanvasTheme() {
   const isBlack = state.bgMode === 'black';
   const isBW = state.colorMode === 'bw';
@@ -532,9 +530,6 @@ function applyCanvasTheme() {
   }
 }
 
-/**
- * Aggiorna SOLO lo stile della plancia UI in sequenza (1: outline -> 2: grayscale -> 3: bw)
- */
 function applyDeckUiStyle() {
   document.body.classList.remove('aspect-outline', 'aspect-grayscale', 'aspect-bw');
   document.body.classList.add(`aspect-${state.uiStyle}`);
@@ -1054,7 +1049,6 @@ function positionCubeThumb(paramName, forcedRatio = null) {
     const barWidth = Math.max(1, trackEl.clientWidth);
     thumb.style.left = `${ratio * barWidth + CUBE_CENTER_OFFSET_PX}px`;
   } else {
-    // ratio = 1 è in alto (top: 0%), ratio = 0 è in basso (top: 100%)
     const barHeight = Math.max(1, trackEl.clientHeight);
     thumb.style.top = `${(1 - ratio) * barHeight + CUBE_CENTER_OFFSET_PX}px`;
   }
@@ -1144,6 +1138,7 @@ function initCustom3DSliders() {
     }
   });
 }
+
 // ==========================================================================
 // 4B. CLOCKWISE 360° HINGED BRICK ROTARY KNOB WITH 45° MAGNETIC SNAP
 // ==========================================================================
@@ -1229,12 +1224,10 @@ function initDirectionRotaryKnob() {
     }
   });
 }
-/**
- * ==========================================================================
- * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 2/3)
- * ==========================================================================
- */
 
+// ==========================================================================
+// 2D GLYPH NEGATIVE SPACE BOOLEAN ENGINE
+// ==========================================================================
 const CLIPPER_SCALE = 1000;
 
 function sampleGlyphContours(path, curveSteps = 22) {
@@ -1812,11 +1805,12 @@ function coalesceLineProfiles(profiles, spacingPt) {
   }
 
   return mergedList;
-}
+}/**
+ * ==========================================================================
+ * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 2/2)
+ * ==========================================================================
+ */
 
-// ==========================================================================
-// 3D SOLID GEOMETRY CONSTRUCTION
-// ==========================================================================
 function evalTransformedPoint(x, y, t, cx, cy, depthPx, frontScale, backScale, twistRad, scaleX = 1) {
   const scale = frontScale + (backScale - frontScale) * t;
   const angle = twistRad * t;
@@ -2531,11 +2525,6 @@ function updateDynamicVisibleEdges() {
     populateUniformLinesGeometry(linesMesh.geometry, segments);
   });
 }
-/**
- * ==========================================================================
- * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 3/3)
- * ==========================================================================
- */
 
 function isCanvasTypingActive() {
   return document.activeElement === hiddenTextInputEl;
@@ -2881,7 +2870,7 @@ function renderScene() {
 }
 
 // ==========================================================================
-// EXPORT ENGINE (.PNG, .JPG, .SVG, .PDF, .OBJ)
+// EXPORT ENGINE (.PNG, .JPG, .SVG, .PDF, .OBJ — ULTRA HIGH-RES + TRUE HIDDEN LINE REMOVAL)
 // ==========================================================================
 function triggerDownload(blobOrUrl, filename) {
   const link = document.createElement('a');
@@ -2897,22 +2886,186 @@ function triggerDownload(blobOrUrl, filename) {
   }
 }
 
+function pointInTri2D(px, py, ax, ay, bx, by, cx, cy) {
+  const v0x = cx - ax, v0y = cy - ay;
+  const v1x = bx - ax, v1y = by - ay;
+  const v2x = px - ax, v2y = py - ay;
+
+  const dot00 = v0x * v0x + v0y * v0y;
+  const dot01 = v0x * v1x + v0y * v1y;
+  const dot02 = v0x * v2x + v0y * v2y;
+  const dot11 = v1x * v1x + v1y * v1y;
+  const dot12 = v1x * v2x + v1y * v2y;
+
+  const denom = dot00 * dot11 - dot01 * dot01;
+  if (Math.abs(denom) < 1e-10) return null;
+  const invDenom = 1 / denom;
+  const u = (dot11 * dot02 - dot01 * dot12) * invDenom;
+  const v = (dot00 * dot12 - dot01 * dot02) * invDenom;
+
+  // Margine interno positivo: evita che lo spigolo stesso del triangolo auto-occluda la sua linea di bordo
+  const edgeMargin = 1e-3;
+  if (u > edgeMargin && v > edgeMargin && (u + v) < 1 - edgeMargin) {
+    return { w0: 1 - u - v, w1: v, w2: u };
+  }
+  return null;
+}
+
+function segmentIntersect2D(x1, y1, x2, y2, x3, y3, x4, y4) {
+  const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+  if (Math.abs(denom) < 1e-9) return null;
+  const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom;
+  const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denom;
+  if (t > 1e-4 && t < 1 - 1e-4 && u >= -1e-4 && u <= 1 + 1e-4) {
+    return t;
+  }
+  return null;
+}
+
+function computeHiddenLineFilteredSegments(rawSegments, projTriangles) {
+  const visibleSegments = [];
+  // Tolleranza robusta per evitare tratteggi dovuti a superfici rigate curve sotto Twist
+  const depthBias = 1.25;
+
+  const triBoxes = projTriangles.map((t) => {
+    const [p0, p1, p2] = t.pts;
+    return {
+      minX: Math.min(p0[0], p1[0], p2[0]) - 0.5,
+      maxX: Math.max(p0[0], p1[0], p2[0]) + 0.5,
+      minY: Math.min(p0[1], p1[1], p2[1]) - 0.5,
+      maxY: Math.max(p0[1], p1[1], p2[1]) + 0.5,
+      p0, p1, p2
+    };
+  });
+
+  for (let s = 0; s < rawSegments.length; s++) {
+    const [x1, y1, d1, x2, y2, d2] = rawSegments[s];
+    const segLen = Math.hypot(x2 - x1, y2 - y1);
+    if (segLen < 0.05) continue;
+
+    const sMinX = Math.min(x1, x2) - 0.5;
+    const sMaxX = Math.max(x1, x2) + 0.5;
+    const sMinY = Math.min(y1, y2) - 0.5;
+    const sMaxY = Math.max(y1, y2) + 0.5;
+
+    const candidateTris = [];
+    const ts = [0, 1];
+
+    for (let i = 0; i < triBoxes.length; i++) {
+      const tb = triBoxes[i];
+      if (tb.maxX < sMinX || tb.minX > sMaxX || tb.maxY < sMinY || tb.minY > sMaxY) continue;
+      candidateTris.push(tb);
+
+      const edges = [
+        [tb.p0, tb.p1],
+        [tb.p1, tb.p2],
+        [tb.p2, tb.p0]
+      ];
+      for (let e = 0; e < 3; e++) {
+        const [ea, eb] = edges[e];
+        const tHit = segmentIntersect2D(x1, y1, x2, y2, ea[0], ea[1], eb[0], eb[1]);
+        if (tHit !== null) ts.push(tHit);
+      }
+    }
+
+    ts.sort((a, b) => a - b);
+
+    const uniqueTs = [ts[0]];
+    for (let i = 1; i < ts.length; i++) {
+      if (ts[i] - uniqueTs[uniqueTs.length - 1] > 1e-4) {
+        uniqueTs.push(ts[i]);
+      }
+    }
+
+    const finalTs = [uniqueTs[0]];
+    for (let i = 0; i < uniqueTs.length - 1; i++) {
+      const a = uniqueTs[i];
+      const b = uniqueTs[i + 1];
+      const subLen = (b - a) * segLen;
+      const steps = Math.max(1, Math.min(12, Math.ceil(subLen / 6)));
+      for (let k = 1; k <= steps; k++) {
+        finalTs.push(a + ((b - a) * k) / steps);
+      }
+    }
+
+    let runStart = null;
+    for (let i = 0; i < finalTs.length - 1; i++) {
+      const tA = finalTs[i];
+      const tB = finalTs[i + 1];
+      const tMid = (tA + tB) * 0.5;
+
+      const mx = x1 + (x2 - x1) * tMid;
+      const my = y1 + (y2 - y1) * tMid;
+      const md = d1 + (d2 - d1) * tMid;
+
+      let occluded = false;
+      for (let c = 0; c < candidateTris.length; c++) {
+        const tb = candidateTris[c];
+        if (mx < tb.minX || mx > tb.maxX || my < tb.minY || my > tb.maxY) continue;
+        const bary = pointInTri2D(mx, my, tb.p0[0], tb.p0[1], tb.p1[0], tb.p1[1], tb.p2[0], tb.p2[1]);
+        if (bary) {
+          const triDepth = bary.w0 * tb.p0[2] + bary.w1 * tb.p1[2] + bary.w2 * tb.p2[2];
+          if (triDepth > md + depthBias) {
+            occluded = true;
+            break;
+          }
+        }
+      }
+
+      if (!occluded) {
+        if (runStart === null) runStart = tA;
+      } else if (runStart !== null) {
+        visibleSegments.push([
+          x1 + (x2 - x1) * runStart,
+          y1 + (y2 - y1) * runStart,
+          x1 + (x2 - x1) * tA,
+          y1 + (y2 - y1) * tA
+        ]);
+        runStart = null;
+      }
+    }
+
+    if (runStart !== null) {
+      visibleSegments.push([
+        x1 + (x2 - x1) * runStart,
+        y1 + (y2 - y1) * runStart,
+        x2,
+        y2
+      ]);
+    }
+  }
+
+  return visibleSegments;
+}
+
 function collectProjected2DExportData() {
   const width = stageEl.clientWidth || 1000;
   const height = stageEl.clientHeight || 700;
-  const activeCamera = state.viewMode === 'orthogonal' ? orthoCamera : perspCamera;
+  const isOrtho = state.viewMode === 'orthogonal';
+  const activeCamera = isOrtho ? orthoCamera : perspCamera;
   activeCamera.updateMatrixWorld(true);
   rootGroup.updateMatrixWorld(true);
 
-  const projSegments = [];
+  const dirRad = (state.direction * Math.PI) / 180;
+  const orthoRayDir = new THREE.Vector3(Math.cos(dirRad), -Math.sin(dirRad), 1.0).normalize();
+
+  const rawSegments = [];
   const projTriangles = [];
-  const vA = new THREE.Vector3();
+  const vWorld = new THREE.Vector3();
+  const vProj = new THREE.Vector3();
 
   const projectPt = (localX, localY, localZ, matrixWorld) => {
-    vA.set(localX, localY, localZ).applyMatrix4(matrixWorld).project(activeCamera);
+    vWorld.set(localX, localY, localZ).applyMatrix4(matrixWorld);
+    vProj.copy(vWorld).project(activeCamera);
+
+    const viewDepth = isOrtho
+      ? vWorld.dot(orthoRayDir)
+      : -vWorld.distanceTo(perspCamera.position);
+
     return [
-      ((vA.x + 1) * 0.5) * width,
-      ((1 - vA.y) * 0.5) * height
+      ((vProj.x + 1) * 0.5) * width,
+      ((1 - vProj.y) * 0.5) * height,
+      viewDepth
     ];
   };
 
@@ -2922,17 +3075,13 @@ function collectProjected2DExportData() {
     const linesMesh = pieceGroup.children[1];
     const mw = pieceGroup.matrixWorld;
 
-    if (solidMesh && solidMesh.geometry && state.colorMode !== 'flat') {
+    if (solidMesh && solidMesh.geometry) {
       const posAttr = solidMesh.geometry.getAttribute('position');
-      const colAttr = solidMesh.geometry.getAttribute('color');
       for (let i = 0; i < posAttr.count; i += 3) {
         const p0 = projectPt(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i), mw);
         const p1 = projectPt(posAttr.getX(i + 1), posAttr.getY(i + 1), posAttr.getZ(i + 1), mw);
         const p2 = projectPt(posAttr.getX(i + 2), posAttr.getY(i + 2), posAttr.getZ(i + 2), mw);
-        const r = Math.round(colAttr.getX(i) * 255);
-        const g = Math.round(colAttr.getY(i) * 255);
-        const b = Math.round(colAttr.getZ(i) * 255);
-        projTriangles.push({ pts: [p0, p1, p2], fill: `rgb(${r},${g},${b})` });
+        projTriangles.push({ pts: [p0, p1, p2] });
       }
     }
 
@@ -2941,27 +3090,139 @@ function collectProjected2DExportData() {
       for (let s = 0; s < segs.length; s += 6) {
         const p0 = projectPt(segs[s], segs[s + 1], segs[s + 2], mw);
         const p1 = projectPt(segs[s + 3], segs[s + 4], segs[s + 5], mw);
-        projSegments.push([p0[0], p0[1], p1[0], p1[1]]);
+        rawSegments.push([p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]]);
       }
     }
   });
 
-  return { width, height, projSegments, projTriangles };
+  const projSegments = computeHiddenLineFilteredSegments(rawSegments, projTriangles);
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const expandBox = (x, y) => {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  };
+
+  for (const s of projSegments) {
+    expandBox(s[0], s[1]);
+    expandBox(s[2], s[3]);
+  }
+  if (state.colorMode !== 'flat') {
+    for (const t of projTriangles) {
+      expandBox(t.pts[0][0], t.pts[0][1]);
+      expandBox(t.pts[1][0], t.pts[1][1]);
+      expandBox(t.pts[2][0], t.pts[2][1]);
+    }
+  }
+
+  if (!Number.isFinite(minX)) {
+    return {
+      cropX: 0,
+      cropY: 0,
+      width,
+      height,
+      projSegments
+    };
+  }
+
+  const pad = 20;
+  const cropX = minX - pad;
+  const cropY = minY - pad;
+  const cropW = Math.max(10, maxX - minX + pad * 2);
+  const cropH = Math.max(10, maxY - minY + pad * 2);
+
+  const shiftedSegments = projSegments.map((s) => [
+    s[0] - cropX,
+    s[1] - cropY,
+    s[2] - cropX,
+    s[3] - cropY
+  ]);
+
+  return {
+    cropX,
+    cropY,
+    width: cropW,
+    height: cropH,
+    projSegments: shiftedSegments
+  };
+}
+
+// Renderizza solo le campiture GPU (con Z-buffer reale e supersampling 4x) croppate sul riquadro esatto
+function renderShadingOnlyDataUrl(cropX, cropY, cropW, cropH) {
+  const stageW = stageEl.clientWidth || 1000;
+  const stageH = stageEl.clientHeight || 700;
+  const prevPixelRatio = renderer.getPixelRatio();
+  const prevBg = scene.background;
+  const prevClearColor = new THREE.Color();
+  renderer.getClearColor(prevClearColor);
+  const prevClearAlpha = renderer.getClearAlpha();
+
+  const gl = renderer.getContext();
+  const maxTexSize = gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 4096;
+  const maxSafeRatio = Math.min(4, Math.floor(maxTexSize / Math.max(stageW, stageH, 1)));
+  const exportRatio = Math.max(2, maxSafeRatio);
+
+  renderer.setPixelRatio(exportRatio);
+  renderer.setSize(stageW, stageH, false);
+  scene.background = null;
+  renderer.setClearColor(0x000000, 0);
+
+  // Nasconde temporaneamente le linee per catturare le sole campiture GPU senza triangolini né overlap errati
+  const hiddenLines = [];
+  rootGroup.children.forEach((pieceGroup) => {
+    const linesMesh = pieceGroup.children[1];
+    if (linesMesh && linesMesh.visible) {
+      hiddenLines.push(linesMesh);
+      linesMesh.visible = false;
+    }
+  });
+
+  renderScene();
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = Math.max(1, Math.round(cropW * exportRatio));
+  outCanvas.height = Math.max(1, Math.round(cropH * exportRatio));
+  const ctx = outCanvas.getContext('2d');
+  ctx.drawImage(
+    renderer.domElement,
+    cropX * exportRatio,
+    cropY * exportRatio,
+    cropW * exportRatio,
+    cropH * exportRatio,
+    0,
+    0,
+    outCanvas.width,
+    outCanvas.height
+  );
+
+  const dataUrl = outCanvas.toDataURL('image/png');
+
+  hiddenLines.forEach((lm) => {
+    lm.visible = true;
+  });
+  scene.background = prevBg;
+  renderer.setClearColor(prevClearColor, prevClearAlpha);
+  renderer.setPixelRatio(prevPixelRatio);
+  renderer.setSize(stageW, stageH, false);
+
+  return dataUrl;
 }
 
 function buildVectorSVGString() {
-  const { width, height, projSegments, projTriangles } = collectProjected2DExportData();
+  const { cropX, cropY, width, height, projSegments } = collectProjected2DExportData();
   const isBlack = state.bgMode === 'black';
-  const bgHex = isBlack ? '#000000' : '#ffffff';
   const strokeHex = isBlack ? '#ffffff' : '#111111';
-  const strokeW = Math.max(0.5, ptToScenePx(state.strokeWidth));
+  const effectiveZoom = state.viewMode === 'orthogonal' ? cameraRig.orthoZoom : 1;
+  const strokeW = Math.max(0.5, ptToScenePx(state.strokeWidth) * effectiveZoom);
+  const isOutlineOnly = state.colorMode === 'flat';
 
-  const triXml = projTriangles
-    .map(
-      (t) =>
-        `<polygon points="${t.pts[0][0].toFixed(2)},${t.pts[0][1].toFixed(2)} ${t.pts[1][0].toFixed(2)},${t.pts[1][1].toFixed(2)} ${t.pts[2][0].toFixed(2)},${t.pts[2][1].toFixed(2)}" fill="${t.fill}" stroke="${t.fill}" stroke-width="0.25"/>`
-    )
-    .join('\n  ');
+  let shadingXml = '';
+  if (!isOutlineOnly) {
+    const shadingPng = renderShadingOnlyDataUrl(cropX, cropY, width, height);
+    shadingXml = `\n  <image href="${shadingPng}" x="0" y="0" width="${width.toFixed(2)}" height="${height.toFixed(2)}" preserveAspectRatio="none" />`;
+  }
 
   const linesXml = projSegments
     .map(
@@ -2971,28 +3232,102 @@ function buildVectorSVGString() {
     .join('\n    ');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
-  <rect width="100%" height="100%" fill="${bgHex}" />
-  <g id="shading">
-  ${triXml}
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width.toFixed(2)} ${height.toFixed(2)}" width="${width.toFixed(2)}" height="${height.toFixed(2)}">${shadingXml}
   <g id="outlines" stroke="${strokeHex}" stroke-width="${strokeW.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" fill="none">
     ${linesXml}
   </g>
 </svg>`;
 }
 
+function base64ToUint8Array(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
 function buildVectorPDFBlob() {
-  const { width, height, projSegments } = collectProjected2DExportData();
+  const { cropX, cropY, width, height, projSegments } = collectProjected2DExportData();
   const isBlack = state.bgMode === 'black';
-  const strokeW = Math.max(0.4, state.strokeWidth);
+  const effectiveZoom = state.viewMode === 'orthogonal' ? cameraRig.orthoZoom : 1;
+  const strokeW = Math.max(0.4, state.strokeWidth * effectiveZoom);
+  const isOutlineOnly = state.colorMode === 'flat';
 
   const ops = [];
+  let extraObjects = [];
+  let resourcesDict = '';
+
+  if (!isOutlineOnly) {
+    // Genera un JPEG ad alta risoluzione su sfondo trasparente compositato solo sull'area della figura
+    const shadingPngUrl = renderShadingOnlyDataUrl(cropX, cropY, width, height);
+    const tmpImg = new Image();
+    tmpImg.src = shadingPngUrl;
+
+    // Estrae i dati JPEG/PNG dal canvas offscreen per incorporarli nel PDF senza artefatti
+    const rasterCanvas = document.createElement('canvas');
+    const pxW = Math.max(1, Math.round(width * 3));
+    const pxH = Math.max(1, Math.round(height * 3));
+    rasterCanvas.width = pxW;
+    rasterCanvas.height = pxH;
+    const rCtx = rasterCanvas.getContext('2d');
+    rCtx.fillStyle = isBlack ? '#000000' : '#ffffff';
+    rCtx.fillRect(0, 0, pxW, pxH);
+
+    // Disegna lo shading GPU direttamente dal renderer
+    const prevPixelRatio = renderer.getPixelRatio();
+    const prevBg = scene.background;
+    const prevClearColor = new THREE.Color();
+    renderer.getClearColor(prevClearColor);
+    const prevClearAlpha = renderer.getClearAlpha();
+    const stageW = stageEl.clientWidth || 1000;
+    const stageH = stageEl.clientHeight || 700;
+
+    renderer.setPixelRatio(3);
+    renderer.setSize(stageW, stageH, false);
+    const hiddenLines = [];
+    rootGroup.children.forEach((pg) => {
+      const lm = pg.children[1];
+      if (lm && lm.visible) {
+        hiddenLines.push(lm);
+        lm.visible = false;
+      }
+    });
+    renderScene();
+    rCtx.drawImage(
+      renderer.domElement,
+      cropX * 3,
+      cropY * 3,
+      width * 3,
+      height * 3,
+      0,
+      0,
+      pxW,
+      pxH
+    );
+    hiddenLines.forEach((lm) => { lm.visible = true; });
+    scene.background = prevBg;
+    renderer.setClearColor(prevClearColor, prevClearAlpha);
+    renderer.setPixelRatio(prevPixelRatio);
+    renderer.setSize(stageW, stageH, false);
+
+    const jpgDataUrl = rasterCanvas.toDataURL('image/jpeg', 0.96);
+    const jpgBytes = base64ToUint8Array(jpgDataUrl.split(',')[1]);
+
+    ops.push(`q ${width.toFixed(2)} 0 0 ${height.toFixed(2)} 0 0 cm /Im1 Do Q`);
+    resourcesDict = `/Resources << /XObject << /Im1 5 0 R >> >>`;
+    extraObjects.push({
+      id: 5,
+      header: `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpgBytes.length} >>\nstream\n`,
+      binary: jpgBytes,
+      footer: `\nendstream\nendobj\n`
+    });
+  }
+
   if (isBlack) {
-    ops.push(`0 0 0 rg 0 0 ${width.toFixed(2)} ${height.toFixed(2)} re f`);
     ops.push(`1 1 1 RG`);
   } else {
-    ops.push(`1 1 1 rg 0 0 ${width.toFixed(2)} ${height.toFixed(2)} re f`);
     ops.push(`0.06 0.06 0.06 RG`);
   }
   ops.push(`${strokeW.toFixed(2)} w 1 J 1 j`);
@@ -3006,28 +3341,51 @@ function buildVectorPDFBlob() {
   }
 
   const streamContent = ops.join('\n');
-  const objects = [
-    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj',
-    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj',
-    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width.toFixed(2)} ${height.toFixed(2)}] /Contents 4 0 R >>\nendobj`,
-    `4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream\nendobj`
+  const encoder = new TextEncoder();
+  const chunks = [];
+  const offsets = [0];
+  let byteLength = 0;
+
+  const pushText = (str) => {
+    const bytes = encoder.encode(str);
+    chunks.push(bytes);
+    byteLength += bytes.length;
+  };
+  const pushBytes = (bytes) => {
+    chunks.push(bytes);
+    byteLength += bytes.length;
+  };
+
+  pushText('%PDF-1.4\n');
+
+  const textObjects = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width.toFixed(2)} ${height.toFixed(2)}] ${resourcesDict} /Contents 4 0 R >>\nendobj\n`,
+    `4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream\nendobj\n`
   ];
 
-  let pdf = '%PDF-1.4\n';
-  const offsets = [0];
-  for (const obj of objects) {
-    offsets.push(pdf.length);
-    pdf += obj + '\n';
+  for (const obj of textObjects) {
+    offsets.push(byteLength);
+    pushText(obj);
   }
-  const xrefStart = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n`;
-  pdf += '0000000000 65535 f \n';
-  for (let i = 1; i < offsets.length; i++) {
-    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  for (const bObj of extraObjects) {
+    offsets.push(byteLength);
+    pushText(bObj.header);
+    pushBytes(bObj.binary);
+    pushText(bObj.footer);
   }
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
 
-  return new Blob([pdf], { type: 'application/pdf' });
+  const totalObjs = textObjects.length + extraObjects.length;
+  const xrefStart = byteLength;
+  pushText(`xref\n0 ${totalObjs + 1}\n`);
+  pushText('0000000000 65535 f \n');
+  for (let i = 1; i <= totalObjs; i++) {
+    pushText(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushText(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+
+  return new Blob(chunks, { type: 'application/pdf' });
 }
 
 function buildWavefrontOBJBlob() {
@@ -3066,6 +3424,57 @@ function buildWavefrontOBJBlob() {
   return new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
 }
 
+function renderHighResRasterDataUrl(format = 'png') {
+  const width = stageEl.clientWidth || 1000;
+  const height = stageEl.clientHeight || 700;
+  const prevPixelRatio = renderer.getPixelRatio();
+  const prevBg = scene.background;
+  const prevClearColor = new THREE.Color();
+  renderer.getClearColor(prevClearColor);
+  const prevClearAlpha = renderer.getClearAlpha();
+
+  const gl = renderer.getContext();
+  const maxTexSize = gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 4096;
+  const maxSafeRatio = Math.min(4, Math.floor(maxTexSize / Math.max(width, height, 1)));
+  const exportRatio = Math.max(2, maxSafeRatio);
+
+  renderer.setPixelRatio(exportRatio);
+  renderer.setSize(width, height, false);
+
+  const modifiedMaterials = [];
+  if (format === 'png') {
+    scene.background = null;
+    renderer.setClearColor(0x000000, 0);
+
+    if (state.colorMode === 'flat') {
+      rootGroup.children.forEach((pieceGroup) => {
+        const solidMesh = pieceGroup.children[0];
+        if (solidMesh && solidMesh.material) {
+          modifiedMaterials.push(solidMesh.material);
+          solidMesh.material.colorWrite = false;
+        }
+      });
+    }
+  }
+
+  renderScene();
+
+  const dataUrl =
+    format === 'jpg'
+      ? renderer.domElement.toDataURL('image/jpeg', 0.98)
+      : renderer.domElement.toDataURL('image/png');
+
+  modifiedMaterials.forEach((mat) => {
+    mat.colorWrite = true;
+  });
+  scene.background = prevBg;
+  renderer.setClearColor(prevClearColor, prevClearAlpha);
+  renderer.setPixelRatio(prevPixelRatio);
+  renderer.setSize(width, height, false);
+
+  return dataUrl;
+}
+
 function executeExport() {
   const prevMode = selection.mode;
   const prevCursorVis = activeCursorGroup ? activeCursorGroup.visible : false;
@@ -3078,9 +3487,9 @@ function executeExport() {
   const fmt = state.exportFormat;
 
   if (fmt === 'png') {
-    triggerDownload(renderer.domElement.toDataURL('image/png'), `typo-negative-${slug}.png`);
+    triggerDownload(renderHighResRasterDataUrl('png'), `typo-negative-${slug}.png`);
   } else if (fmt === 'jpg') {
-    triggerDownload(renderer.domElement.toDataURL('image/jpeg', 0.95), `typo-negative-${slug}.jpg`);
+    triggerDownload(renderHighResRasterDataUrl('jpg'), `typo-negative-${slug}.jpg`);
   } else if (fmt === 'svg') {
     const svgStr = buildVectorSVGString();
     triggerDownload(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), `typo-negative-${slug}.svg`);
@@ -3673,12 +4082,10 @@ function initUI() {
   if (btnViewOrthoEl) btnViewOrthoEl.addEventListener('click', () => setViewMode('orthogonal'));
   if (btnViewPerspEl) btnViewPerspEl.addEventListener('click', () => setViewMode('perspective'));
 
-  // 5. Pulsanti Aspect -> agiscono SOLO sul testo 3D
   aspectButtons.forEach((btn) => {
     btn.addEventListener('click', () => setColorMode(btn.dataset.color));
   });
 
-  // 6a..6e. Pulsanti formato export
   exportFormatButtons.forEach((btn) => {
     btn.addEventListener('click', () => setExportFormat(btn.dataset.format));
   });
@@ -3693,7 +4100,6 @@ function initUI() {
     });
   }
 
-  // Pulsante singolo in alto per ciclare i 3 stili della plancia in sequenza
   if (btnCycleUiStyleEl) {
     btnCycleUiStyleEl.addEventListener('click', cycleDeckUiStyle);
   }
