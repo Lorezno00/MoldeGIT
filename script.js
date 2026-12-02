@@ -2903,7 +2903,6 @@ function pointInTri2D(px, py, ax, ay, bx, by, cx, cy) {
   const u = (dot11 * dot02 - dot01 * dot12) * invDenom;
   const v = (dot00 * dot12 - dot01 * dot02) * invDenom;
 
-  // Margine interno positivo: evita che lo spigolo stesso del triangolo auto-occluda la sua linea di bordo
   const edgeMargin = 1e-3;
   if (u > edgeMargin && v > edgeMargin && (u + v) < 1 - edgeMargin) {
     return { w0: 1 - u - v, w1: v, w2: u };
@@ -2924,7 +2923,6 @@ function segmentIntersect2D(x1, y1, x2, y2, x3, y3, x4, y4) {
 
 function computeHiddenLineFilteredSegments(rawSegments, projTriangles) {
   const visibleSegments = [];
-  // Tolleranza robusta per evitare tratteggi dovuti a superfici rigate curve sotto Twist
   const depthBias = 1.25;
 
   const triBoxes = projTriangles.map((t) => {
@@ -3149,8 +3147,32 @@ function collectProjected2DExportData() {
   };
 }
 
-// Renderizza solo le campiture GPU (con Z-buffer reale e supersampling 4x) croppate sul riquadro esatto
-function renderShadingOnlyDataUrl(cropX, cropY, cropW, cropH) {
+function makePaperToneTransparent(ctx, w, h) {
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  const isBlackBg = state.bgMode === 'black';
+
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (a === 0) continue;
+
+    const lum = d[i];
+
+    if (!isBlackBg) {
+      if (lum >= 250) {
+        d[i + 3] = 0;
+      }
+    } else {
+      if (lum <= 5) {
+        d[i + 3] = 0;
+      }
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+}
+
+function renderShadingOnlyCanvas(cropX, cropY, cropW, cropH) {
   const stageW = stageEl.clientWidth || 1000;
   const stageH = stageEl.clientHeight || 700;
   const prevPixelRatio = renderer.getPixelRatio();
@@ -3169,9 +3191,12 @@ function renderShadingOnlyDataUrl(cropX, cropY, cropW, cropH) {
   scene.background = null;
   renderer.setClearColor(0x000000, 0);
 
-  // Nasconde temporaneamente le linee per catturare le sole campiture GPU senza triangolini né overlap errati
   const hiddenLines = [];
   rootGroup.children.forEach((pieceGroup) => {
+    const solidMesh = pieceGroup.children[0];
+    if (solidMesh && solidMesh.material) {
+      solidMesh.material.colorWrite = true;
+    }
     const linesMesh = pieceGroup.children[1];
     if (linesMesh && linesMesh.visible) {
       hiddenLines.push(linesMesh);
@@ -3185,19 +3210,33 @@ function renderShadingOnlyDataUrl(cropX, cropY, cropW, cropH) {
   outCanvas.width = Math.max(1, Math.round(cropW * exportRatio));
   outCanvas.height = Math.max(1, Math.round(cropH * exportRatio));
   const ctx = outCanvas.getContext('2d');
-  ctx.drawImage(
-    renderer.domElement,
-    cropX * exportRatio,
-    cropY * exportRatio,
-    cropW * exportRatio,
-    cropH * exportRatio,
-    0,
-    0,
-    outCanvas.width,
-    outCanvas.height
-  );
+  ctx.clearRect(0, 0, outCanvas.width, outCanvas.height);
 
-  const dataUrl = outCanvas.toDataURL('image/png');
+  const srcX = Math.max(0, cropX * exportRatio);
+  const srcY = Math.max(0, cropY * exportRatio);
+  const maxSrcW = renderer.domElement.width - srcX;
+  const maxSrcH = renderer.domElement.height - srcY;
+  const srcW = Math.min(maxSrcW, cropW * exportRatio);
+  const srcH = Math.min(maxSrcH, cropH * exportRatio);
+
+  const dstX = srcX - cropX * exportRatio;
+  const dstY = srcY - cropY * exportRatio;
+
+  if (srcW > 0 && srcH > 0) {
+    ctx.drawImage(
+      renderer.domElement,
+      srcX,
+      srcY,
+      srcW,
+      srcH,
+      dstX,
+      dstY,
+      srcW,
+      srcH
+    );
+  }
+
+  makePaperToneTransparent(ctx, outCanvas.width, outCanvas.height);
 
   hiddenLines.forEach((lm) => {
     lm.visible = true;
@@ -3207,7 +3246,7 @@ function renderShadingOnlyDataUrl(cropX, cropY, cropW, cropH) {
   renderer.setPixelRatio(prevPixelRatio);
   renderer.setSize(stageW, stageH, false);
 
-  return dataUrl;
+  return outCanvas;
 }
 
 function buildVectorSVGString() {
@@ -3220,8 +3259,9 @@ function buildVectorSVGString() {
 
   let shadingXml = '';
   if (!isOutlineOnly) {
-    const shadingPng = renderShadingOnlyDataUrl(cropX, cropY, width, height);
-    shadingXml = `\n  <image href="${shadingPng}" x="0" y="0" width="${width.toFixed(2)}" height="${height.toFixed(2)}" preserveAspectRatio="none" />`;
+    const shadingCanvas = renderShadingOnlyCanvas(cropX, cropY, width, height);
+    const shadingPng = shadingCanvas.toDataURL('image/png');
+    shadingXml = `\n  <image href="${shadingPng}" xlink:href="${shadingPng}" x="0" y="0" width="${width.toFixed(2)}" height="${height.toFixed(2)}" preserveAspectRatio="none" />`;
   }
 
   const linesXml = projSegments
@@ -3232,20 +3272,11 @@ function buildVectorSVGString() {
     .join('\n    ');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width.toFixed(2)} ${height.toFixed(2)}" width="${width.toFixed(2)}" height="${height.toFixed(2)}">${shadingXml}
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${width.toFixed(2)} ${height.toFixed(2)}" width="${width.toFixed(2)}" height="${height.toFixed(2)}">${shadingXml}
   <g id="outlines" stroke="${strokeHex}" stroke-width="${strokeW.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" fill="none">
     ${linesXml}
   </g>
 </svg>`;
-}
-
-function base64ToUint8Array(base64) {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
 }
 
 function buildVectorPDFBlob() {
@@ -3256,71 +3287,37 @@ function buildVectorPDFBlob() {
   const isOutlineOnly = state.colorMode === 'flat';
 
   const ops = [];
-  let extraObjects = [];
+  const extraObjects = [];
   let resourcesDict = '';
 
   if (!isOutlineOnly) {
-    // Genera un JPEG ad alta risoluzione su sfondo trasparente compositato solo sull'area della figura
-    const shadingPngUrl = renderShadingOnlyDataUrl(cropX, cropY, width, height);
-    const tmpImg = new Image();
-    tmpImg.src = shadingPngUrl;
+    const shadingCanvas = renderShadingOnlyCanvas(cropX, cropY, width, height);
+    const pxW = shadingCanvas.width;
+    const pxH = shadingCanvas.height;
 
-    // Estrae i dati JPEG/PNG dal canvas offscreen per incorporarli nel PDF senza artefatti
-    const rasterCanvas = document.createElement('canvas');
-    const pxW = Math.max(1, Math.round(width * 3));
-    const pxH = Math.max(1, Math.round(height * 3));
-    rasterCanvas.width = pxW;
-    rasterCanvas.height = pxH;
-    const rCtx = rasterCanvas.getContext('2d');
-    rCtx.fillStyle = isBlack ? '#000000' : '#ffffff';
-    rCtx.fillRect(0, 0, pxW, pxH);
+    const ctx = shadingCanvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, pxW, pxH).data;
+    const rgbBytes = new Uint8Array(pxW * pxH * 3);
+    const alphaBytes = new Uint8Array(pxW * pxH);
 
-    // Disegna lo shading GPU direttamente dal renderer
-    const prevPixelRatio = renderer.getPixelRatio();
-    const prevBg = scene.background;
-    const prevClearColor = new THREE.Color();
-    renderer.getClearColor(prevClearColor);
-    const prevClearAlpha = renderer.getClearAlpha();
-    const stageW = stageEl.clientWidth || 1000;
-    const stageH = stageEl.clientHeight || 700;
-
-    renderer.setPixelRatio(3);
-    renderer.setSize(stageW, stageH, false);
-    const hiddenLines = [];
-    rootGroup.children.forEach((pg) => {
-      const lm = pg.children[1];
-      if (lm && lm.visible) {
-        hiddenLines.push(lm);
-        lm.visible = false;
-      }
-    });
-    renderScene();
-    rCtx.drawImage(
-      renderer.domElement,
-      cropX * 3,
-      cropY * 3,
-      width * 3,
-      height * 3,
-      0,
-      0,
-      pxW,
-      pxH
-    );
-    hiddenLines.forEach((lm) => { lm.visible = true; });
-    scene.background = prevBg;
-    renderer.setClearColor(prevClearColor, prevClearAlpha);
-    renderer.setPixelRatio(prevPixelRatio);
-    renderer.setSize(stageW, stageH, false);
-
-    const jpgDataUrl = rasterCanvas.toDataURL('image/jpeg', 0.96);
-    const jpgBytes = base64ToUint8Array(jpgDataUrl.split(',')[1]);
+    for (let i = 0, p = 0, a = 0; i < imgData.length; i += 4) {
+      rgbBytes[p++] = imgData[i];
+      rgbBytes[p++] = imgData[i + 1];
+      rgbBytes[p++] = imgData[i + 2];
+      alphaBytes[a++] = imgData[i + 3];
+    }
 
     ops.push(`q ${width.toFixed(2)} 0 0 ${height.toFixed(2)} 0 0 cm /Im1 Do Q`);
     resourcesDict = `/Resources << /XObject << /Im1 5 0 R >> >>`;
+
     extraObjects.push({
-      id: 5,
-      header: `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpgBytes.length} >>\nstream\n`,
-      binary: jpgBytes,
+      header: `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 6 0 R /Length ${rgbBytes.length} >>\nstream\n`,
+      binary: rgbBytes,
+      footer: `\nendstream\nendobj\n`
+    });
+    extraObjects.push({
+      header: `6 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceGray /BitsPerComponent 8 /Length ${alphaBytes.length} >>\nstream\n`,
+      binary: alphaBytes,
       footer: `\nendstream\nendobj\n`
     });
   }
@@ -3459,10 +3456,22 @@ function renderHighResRasterDataUrl(format = 'png') {
 
   renderScene();
 
-  const dataUrl =
-    format === 'jpg'
-      ? renderer.domElement.toDataURL('image/jpeg', 0.98)
-      : renderer.domElement.toDataURL('image/png');
+  let dataUrl;
+  if (format === 'jpg') {
+    dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.98);
+  } else {
+    if (state.colorMode !== 'flat') {
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = renderer.domElement.width;
+      outCanvas.height = renderer.domElement.height;
+      const ctx = outCanvas.getContext('2d');
+      ctx.drawImage(renderer.domElement, 0, 0);
+      makePaperToneTransparent(ctx, outCanvas.width, outCanvas.height);
+      dataUrl = outCanvas.toDataURL('image/png');
+    } else {
+      dataUrl = renderer.domElement.toDataURL('image/png');
+    }
+  }
 
   modifiedMaterials.forEach((mat) => {
     mat.colorWrite = true;
