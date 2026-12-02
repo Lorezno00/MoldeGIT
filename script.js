@@ -1860,9 +1860,10 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
     return isDarkBg ? [0, 0, 0] : [1, 1, 1];
   }
 
-  const lx = -0.58;
-  const ly = 0.74;
-  const lz = 0.34;
+  // Luce dall'alto (leggermente a sinistra) per staccare nettamente le facce laterali dai sottosquadri inferiori
+  const lx = -0.35;
+  const ly = 0.88;
+  const lz = 0.32;
   const len = Math.hypot(lx, ly, lz);
   const dot = (nx * lx + ny * ly + nz * lz) / len;
 
@@ -1879,19 +1880,16 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
     return [tone, tone, tone];
   }
 
+  // Grayscale calibrato: fronte 1.0 (trasparente in export), lati ~0.48–0.76 (grigio medio), sotto ~0.10–0.22 (grigio scuro)
   let tone;
   if (faceType === 'front') {
     tone = 1.0;
   } else if (faceType === 'back') {
-    tone = 0.06;
+    tone = 0.08;
   } else {
     const normalized = Math.max(0, Math.min(1, (dot + 1) * 0.5));
-    const sCurve =
-      normalized < 0.5
-        ? 2 * normalized * normalized
-        : 1 - 2 * (1 - normalized) * (1 - normalized);
-    const curved = Math.pow(sCurve, 1.15);
-    tone = 0.05 + 0.90 * curved;
+    const curved = Math.pow(normalized, 1.35);
+    tone = 0.10 + 0.78 * curved;
   }
 
   if (isDarkBg) {
