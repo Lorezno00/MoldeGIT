@@ -1860,7 +1860,6 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
     return isDarkBg ? [0, 0, 0] : [1, 1, 1];
   }
 
-  // Luce dall'alto (leggermente a sinistra) per staccare nettamente le facce laterali dai sottosquadri inferiori
   const lx = -0.35;
   const ly = 0.88;
   const lz = 0.32;
@@ -1880,7 +1879,6 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
     return [tone, tone, tone];
   }
 
-  // Grayscale calibrato: fronte 1.0 (trasparente in export), lati ~0.48–0.76 (grigio medio), sotto ~0.10–0.22 (grigio scuro)
   let tone;
   if (faceType === 'front') {
     tone = 1.0;
@@ -2868,7 +2866,7 @@ function renderScene() {
 }
 
 // ==========================================================================
-// EXPORT ENGINE (.PNG, .JPG, .SVG, .PDF, .OBJ — ULTRA HIGH-RES + TRUE HIDDEN LINE REMOVAL)
+// EXPORT ENGINE (.PNG, .JPG, .SVG, .PDF, .OBJ — GPU Z-BUFFER EXACT OCCLUSION)
 // ==========================================================================
 function triggerDownload(blobOrUrl, filename) {
   const link = document.createElement('a');
@@ -2884,156 +2882,42 @@ function triggerDownload(blobOrUrl, filename) {
   }
 }
 
-function pointInTri2D(px, py, ax, ay, bx, by, cx, cy) {
-  const v0x = cx - ax, v0y = cy - ay;
-  const v1x = bx - ax, v1y = by - ay;
-  const v2x = px - ax, v2y = py - ay;
-
-  const dot00 = v0x * v0x + v0y * v0y;
-  const dot01 = v0x * v1x + v0y * v1y;
-  const dot02 = v0x * v2x + v0y * v2y;
-  const dot11 = v1x * v1x + v1y * v1y;
-  const dot12 = v1x * v2x + v1y * v2y;
-
-  const denom = dot00 * dot11 - dot01 * dot01;
-  if (Math.abs(denom) < 1e-10) return null;
-  const invDenom = 1 / denom;
-  const u = (dot11 * dot02 - dot01 * dot12) * invDenom;
-  const v = (dot00 * dot12 - dot01 * dot02) * invDenom;
-
-  const edgeMargin = 1e-3;
-  if (u > edgeMargin && v > edgeMargin && (u + v) < 1 - edgeMargin) {
-    return { w0: 1 - u - v, w1: v, w2: u };
+const DEPTH_VERTEX_SHADER = `
+  varying float vClipZ;
+  void main() {
+    vec4 clipPos = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position = clipPos;
+    vClipZ = clipPos.z / clipPos.w;
   }
-  return null;
+`;
+
+const DEPTH_FRAGMENT_SHADER = `
+  varying float vClipZ;
+  void main() {
+    // Mappa vClipZ [-1..1] in [0..1] con 24 bit di precisione RGB
+    float d = clamp(vClipZ * 0.5 + 0.5, 0.0, 1.0);
+    vec3 enc = fract(vec3(1.0, 255.0, 65025.0) * d);
+    enc -= enc.yzx * vec3(1.0 / 255.0, 1.0 / 255.0, 0.0);
+    gl_FragColor = vec4(enc, 1.0);
+  }
+`;
+
+const gpuDepthMaterial = new THREE.ShaderMaterial({
+  vertexShader: DEPTH_VERTEX_SHADER,
+  fragmentShader: DEPTH_FRAGMENT_SHADER,
+  side: THREE.FrontSide,
+  depthTest: true,
+  depthWrite: true,
+  polygonOffset: true,
+  polygonOffsetFactor: 1.5,
+  polygonOffsetUnits: 4.0
+});
+
+function decodePackedDepth24(r, g, b) {
+  return (r / 255.0) + (g / 65025.0) + (b / 16581375.0);
 }
 
-function segmentIntersect2D(x1, y1, x2, y2, x3, y3, x4, y4) {
-  const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
-  if (Math.abs(denom) < 1e-9) return null;
-  const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom;
-  const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denom;
-  if (t > 1e-4 && t < 1 - 1e-4 && u >= -1e-4 && u <= 1 + 1e-4) {
-    return t;
-  }
-  return null;
-}
-
-function computeHiddenLineFilteredSegments(rawSegments, projTriangles) {
-  const visibleSegments = [];
-  const depthBias = 1.25;
-
-  const triBoxes = projTriangles.map((t) => {
-    const [p0, p1, p2] = t.pts;
-    return {
-      minX: Math.min(p0[0], p1[0], p2[0]) - 0.5,
-      maxX: Math.max(p0[0], p1[0], p2[0]) + 0.5,
-      minY: Math.min(p0[1], p1[1], p2[1]) - 0.5,
-      maxY: Math.max(p0[1], p1[1], p2[1]) + 0.5,
-      p0, p1, p2
-    };
-  });
-
-  for (let s = 0; s < rawSegments.length; s++) {
-    const [x1, y1, d1, x2, y2, d2] = rawSegments[s];
-    const segLen = Math.hypot(x2 - x1, y2 - y1);
-    if (segLen < 0.05) continue;
-
-    const sMinX = Math.min(x1, x2) - 0.5;
-    const sMaxX = Math.max(x1, x2) + 0.5;
-    const sMinY = Math.min(y1, y2) - 0.5;
-    const sMaxY = Math.max(y1, y2) + 0.5;
-
-    const candidateTris = [];
-    const ts = [0, 1];
-
-    for (let i = 0; i < triBoxes.length; i++) {
-      const tb = triBoxes[i];
-      if (tb.maxX < sMinX || tb.minX > sMaxX || tb.maxY < sMinY || tb.minY > sMaxY) continue;
-      candidateTris.push(tb);
-
-      const edges = [
-        [tb.p0, tb.p1],
-        [tb.p1, tb.p2],
-        [tb.p2, tb.p0]
-      ];
-      for (let e = 0; e < 3; e++) {
-        const [ea, eb] = edges[e];
-        const tHit = segmentIntersect2D(x1, y1, x2, y2, ea[0], ea[1], eb[0], eb[1]);
-        if (tHit !== null) ts.push(tHit);
-      }
-    }
-
-    ts.sort((a, b) => a - b);
-
-    const uniqueTs = [ts[0]];
-    for (let i = 1; i < ts.length; i++) {
-      if (ts[i] - uniqueTs[uniqueTs.length - 1] > 1e-4) {
-        uniqueTs.push(ts[i]);
-      }
-    }
-
-    const finalTs = [uniqueTs[0]];
-    for (let i = 0; i < uniqueTs.length - 1; i++) {
-      const a = uniqueTs[i];
-      const b = uniqueTs[i + 1];
-      const subLen = (b - a) * segLen;
-      const steps = Math.max(1, Math.min(12, Math.ceil(subLen / 6)));
-      for (let k = 1; k <= steps; k++) {
-        finalTs.push(a + ((b - a) * k) / steps);
-      }
-    }
-
-    let runStart = null;
-    for (let i = 0; i < finalTs.length - 1; i++) {
-      const tA = finalTs[i];
-      const tB = finalTs[i + 1];
-      const tMid = (tA + tB) * 0.5;
-
-      const mx = x1 + (x2 - x1) * tMid;
-      const my = y1 + (y2 - y1) * tMid;
-      const md = d1 + (d2 - d1) * tMid;
-
-      let occluded = false;
-      for (let c = 0; c < candidateTris.length; c++) {
-        const tb = candidateTris[c];
-        if (mx < tb.minX || mx > tb.maxX || my < tb.minY || my > tb.maxY) continue;
-        const bary = pointInTri2D(mx, my, tb.p0[0], tb.p0[1], tb.p1[0], tb.p1[1], tb.p2[0], tb.p2[1]);
-        if (bary) {
-          const triDepth = bary.w0 * tb.p0[2] + bary.w1 * tb.p1[2] + bary.w2 * tb.p2[2];
-          if (triDepth > md + depthBias) {
-            occluded = true;
-            break;
-          }
-        }
-      }
-
-      if (!occluded) {
-        if (runStart === null) runStart = tA;
-      } else if (runStart !== null) {
-        visibleSegments.push([
-          x1 + (x2 - x1) * runStart,
-          y1 + (y2 - y1) * runStart,
-          x1 + (x2 - x1) * tA,
-          y1 + (y2 - y1) * tA
-        ]);
-        runStart = null;
-      }
-    }
-
-    if (runStart !== null) {
-      visibleSegments.push([
-        x1 + (x2 - x1) * runStart,
-        y1 + (y2 - y1) * runStart,
-        x2,
-        y2
-      ]);
-    }
-  }
-
-  return visibleSegments;
-}
-
+// Filtra i segmenti vettoriali interrogando direttamente lo Z-buffer GPU 24-bit ad alta risoluzione
 function collectProjected2DExportData() {
   const width = stageEl.clientWidth || 1000;
   const height = stageEl.clientHeight || 700;
@@ -3042,56 +2926,100 @@ function collectProjected2DExportData() {
   activeCamera.updateMatrixWorld(true);
   rootGroup.updateMatrixWorld(true);
 
-  const dirRad = (state.direction * Math.PI) / 180;
-  const orthoRayDir = new THREE.Vector3(Math.cos(dirRad), -Math.sin(dirRad), 1.0).normalize();
+  const depthScale = 2;
+  const rtW = Math.max(1, Math.round(width * depthScale));
+  const rtH = Math.max(1, Math.round(height * depthScale));
+  const renderTarget = new THREE.WebGLRenderTarget(rtW, rtH, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    format: THREE.RGBAFormat,
+    type: THREE.UnsignedByteType,
+    depthBuffer: true
+  });
 
-  const rawSegments = [];
-  const projTriangles = [];
+  const savedMaterials = [];
+  const hiddenLines = [];
+  rootGroup.children.forEach((pieceGroup) => {
+    if (!pieceGroup.visible || pieceGroup === activeCursorGroup) return;
+    const solidMesh = pieceGroup.children[0];
+    const linesMesh = pieceGroup.children[1];
+    if (solidMesh) {
+      savedMaterials.push({ mesh: solidMesh, mat: solidMesh.material });
+      solidMesh.material = gpuDepthMaterial;
+    }
+    if (linesMesh && linesMesh.visible) {
+      hiddenLines.push(linesMesh);
+      linesMesh.visible = false;
+    }
+  });
+
+  const prevTarget = renderer.getRenderTarget();
+  const prevBg = scene.background;
+  const prevClearCol = new THREE.Color();
+  renderer.getClearColor(prevClearCol);
+  const prevClearAlpha = renderer.getClearAlpha();
+
+  scene.background = null;
+  renderer.setClearColor(0xffffff, 1);
+  renderer.setRenderTarget(renderTarget);
+  renderer.clear();
+  renderer.render(scene, activeCamera);
+
+  const depthPixels = new Uint8Array(rtW * rtH * 4);
+  renderer.readRenderTargetPixels(renderTarget, 0, 0, rtW, rtH, depthPixels);
+
+  renderer.setRenderTarget(prevTarget);
+  scene.background = prevBg;
+  renderer.setClearColor(prevClearCol, prevClearAlpha);
+  savedMaterials.forEach(({ mesh, mat }) => {
+    mesh.material = mat;
+  });
+  hiddenLines.forEach((lm) => {
+    lm.visible = true;
+  });
+  renderTarget.dispose();
+
   const vWorld = new THREE.Vector3();
   const vProj = new THREE.Vector3();
 
   const projectPt = (localX, localY, localZ, matrixWorld) => {
     vWorld.set(localX, localY, localZ).applyMatrix4(matrixWorld);
     vProj.copy(vWorld).project(activeCamera);
-
-    const viewDepth = isOrtho
-      ? vWorld.dot(orthoRayDir)
-      : -vWorld.distanceTo(perspCamera.position);
-
     return [
       ((vProj.x + 1) * 0.5) * width,
       ((1 - vProj.y) * 0.5) * height,
-      viewDepth
+      Math.max(0, Math.min(1, vProj.z * 0.5 + 0.5))
     ];
   };
 
-  rootGroup.children.forEach((pieceGroup) => {
-    if (!pieceGroup.visible || pieceGroup === activeCursorGroup) return;
-    const solidMesh = pieceGroup.children[0];
-    const linesMesh = pieceGroup.children[1];
-    const mw = pieceGroup.matrixWorld;
+  // Campiona il buffer Z della GPU su un intorno 3x3 per tollerare gli spigoli e le curve
+  const isPointVisibleInGpuZ = (sx, sy, ndcDepth01) => {
+    const px = Math.round(sx * depthScale);
+    const py = Math.round((height - sy) * depthScale);
+    if (px < 0 || px >= rtW || py < 0 || py >= rtH) return true;
 
-    if (solidMesh && solidMesh.geometry) {
-      const posAttr = solidMesh.geometry.getAttribute('position');
-      for (let i = 0; i < posAttr.count; i += 3) {
-        const p0 = projectPt(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i), mw);
-        const p1 = projectPt(posAttr.getX(i + 1), posAttr.getY(i + 1), posAttr.getZ(i + 1), mw);
-        const p2 = projectPt(posAttr.getX(i + 2), posAttr.getY(i + 2), posAttr.getZ(i + 2), mw);
-        projTriangles.push({ pts: [p0, p1, p2] });
+    let minNearbyDepth = 1.0;
+    for (let oy = -1; oy <= 1; oy++) {
+      const ny = py + oy;
+      if (ny < 0 || ny >= rtH) continue;
+      for (let ox = -1; ox <= 1; ox++) {
+        const nx = px + ox;
+        if (nx < 0 || nx >= rtW) continue;
+        const idx = (ny * rtW + nx) * 4;
+        const d = decodePackedDepth24(depthPixels[idx], depthPixels[idx + 1], depthPixels[idx + 2]);
+        if (d < minNearbyDepth) minNearbyDepth = d;
       }
     }
 
-    if (linesMesh && linesMesh.userData.lastVisibleSegments) {
-      const segs = linesMesh.userData.lastVisibleSegments;
-      for (let s = 0; s < segs.length; s += 6) {
-        const p0 = projectPt(segs[s], segs[s + 1], segs[s + 2], mw);
-        const p1 = projectPt(segs[s + 3], segs[s + 4], segs[s + 5], mw);
-        rawSegments.push([p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]]);
-      }
-    }
-  });
+    // Se nessuna superficie solida copre il pixel (minNearbyDepth ~ 1.0), è sicuramente visibile
+    if (minNearbyDepth > 0.999) return true;
 
-  const projSegments = computeHiddenLineFilteredSegments(rawSegments, projTriangles);
+    // Confronto diretto con la tolleranza del polygonOffset usato dalla GPU
+    return ndcDepth01 <= minNearbyDepth + 0.0022;
+  };
+
+  const projSegments = [];
+  const minVisiblePieceLen = 1.4;
 
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   const expandBox = (x, y) => {
@@ -3101,17 +3029,69 @@ function collectProjected2DExportData() {
     if (y > maxY) maxY = y;
   };
 
-  for (const s of projSegments) {
-    expandBox(s[0], s[1]);
-    expandBox(s[2], s[3]);
-  }
-  if (state.colorMode !== 'flat') {
-    for (const t of projTriangles) {
-      expandBox(t.pts[0][0], t.pts[0][1]);
-      expandBox(t.pts[1][0], t.pts[1][1]);
-      expandBox(t.pts[2][0], t.pts[2][1]);
+  rootGroup.children.forEach((pieceGroup) => {
+    if (!pieceGroup.visible || pieceGroup === activeCursorGroup) return;
+    const solidMesh = pieceGroup.children[0];
+    const linesMesh = pieceGroup.children[1];
+    const mw = pieceGroup.matrixWorld;
+
+    if (solidMesh && solidMesh.geometry && state.colorMode !== 'flat') {
+      const posAttr = solidMesh.geometry.getAttribute('position');
+      for (let i = 0; i < posAttr.count; i++) {
+        const p = projectPt(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i), mw);
+        expandBox(p[0], p[1]);
+      }
     }
-  }
+
+    if (!linesMesh || !linesMesh.userData.lastVisibleSegments) return;
+    const segs = linesMesh.userData.lastVisibleSegments;
+
+    for (let s = 0; s < segs.length; s += 6) {
+      const p0 = projectPt(segs[s], segs[s + 1], segs[s + 2], mw);
+      const p1 = projectPt(segs[s + 3], segs[s + 4], segs[s + 5], mw);
+
+      const segLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      if (segLen < 0.25) continue;
+
+      const steps = Math.max(1, Math.min(24, Math.ceil(segLen / 1.5)));
+      let runStart = null;
+
+      for (let k = 0; k < steps; k++) {
+        const tA = k / steps;
+        const tB = (k + 1) / steps;
+        const tMid = (tA + tB) * 0.5;
+
+        const mx = p0[0] + (p1[0] - p0[0]) * tMid;
+        const my = p0[1] + (p1[1] - p0[1]) * tMid;
+        const mz = p0[2] + (p1[2] - p0[2]) * tMid;
+
+        if (isPointVisibleInGpuZ(mx, my, mz)) {
+          if (runStart === null) runStart = tA;
+        } else if (runStart !== null) {
+          const sx = p0[0] + (p1[0] - p0[0]) * runStart;
+          const sy = p0[1] + (p1[1] - p0[1]) * runStart;
+          const ex = p0[0] + (p1[0] - p0[0]) * tA;
+          const ey = p0[1] + (p1[1] - p0[1]) * tA;
+          if (Math.hypot(ex - sx, ey - sy) >= minVisiblePieceLen || (runStart === 0 && tA === 1)) {
+            projSegments.push([sx, sy, ex, ey]);
+            expandBox(sx, sy);
+            expandBox(ex, ey);
+          }
+          runStart = null;
+        }
+      }
+
+      if (runStart !== null) {
+        const sx = p0[0] + (p1[0] - p0[0]) * runStart;
+        const sy = p0[1] + (p1[1] - p0[1]) * runStart;
+        if (Math.hypot(p1[0] - sx, p1[1] - sy) >= minVisiblePieceLen || runStart === 0) {
+          projSegments.push([sx, sy, p1[0], p1[1]]);
+          expandBox(sx, sy);
+          expandBox(p1[0], p1[1]);
+        }
+      }
+    }
+  });
 
   if (!Number.isFinite(minX)) {
     return {
