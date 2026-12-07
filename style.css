@@ -1,3 +1,6 @@
+/* ==========================================================================
+   MASTER VARIABLES & GLOBAL RESET
+   ========================================================================== */
 :root {
   --deck-height: 235px;
   --ink: #111111;
@@ -7,6 +10,8 @@
   --accent-orange: #ff6a01;
   --extrude: 4px;
   --stroke: 0.75pt;
+  --icon-size: 24px;
+  --track-len: 118px;
 }
 
 * {
@@ -19,10 +24,12 @@
 html,
 body {
   height: 100%;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-family: "Inter", sans-serif;
+  font-weight: 400;
   background: var(--paper);
   color: var(--ink);
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* ==========================================================================
@@ -161,7 +168,7 @@ body.bg-black.aspect-bw {
   font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--ink);
-  border: 1px solid var(--ink);
+  border: var(--stroke) solid var(--ink);
   background: var(--face-front);
   padding: 3px 7px;
 }
@@ -188,7 +195,7 @@ body.bg-black.aspect-bw {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 3px 7px;
-  border: 1px solid var(--ink);
+  border: var(--stroke) solid var(--ink);
   background: var(--face-front);
   color: var(--ink);
 }
@@ -232,7 +239,7 @@ body.bg-black.aspect-bw {
   display: inline-block;
   padding: 4px 8px;
   background: var(--face-front);
-  border: 1px solid var(--ink);
+  border: var(--stroke) solid var(--ink);
   transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease;
   z-index: 2;
 }
@@ -245,9 +252,9 @@ body.bg-black.aspect-bw {
   width: 3px;
   bottom: 1px;
   background: var(--face-right);
-  border-top: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-top: var(--stroke) solid var(--ink);
+  border-right: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   transform: skewY(45deg);
   transform-origin: top left;
 }
@@ -260,9 +267,9 @@ body.bg-black.aspect-bw {
   height: 3px;
   right: 1px;
   background: var(--face-bottom);
-  border-left: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
+  border-left: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
+  border-right: var(--stroke) solid var(--ink);
   transform: skewX(45deg);
   transform-origin: top left;
 }
@@ -290,7 +297,7 @@ body.aspect-bw .cube-btn.active .cube-btn-face {
   font-size: 13px;
   color: var(--ink);
   opacity: 0.4;
-  border: 1px dashed var(--ink);
+  border: var(--stroke) dashed var(--ink);
   padding: 10px 18px;
   pointer-events: none;
 }
@@ -317,10 +324,10 @@ body.aspect-bw .cube-btn.active .cube-btn-face {
   flex: 0 0 auto;
   height: var(--deck-height);
   min-height: 195px;
-  max-height: 62vh;
+  max-height: 50vh;
   width: 100%;
   background: var(--paper);
-  border-top: 1px solid var(--ink);
+  border-top: var(--stroke) solid var(--ink);
   display: flex;
   flex-direction: column;
   z-index: 20;
@@ -341,12 +348,7 @@ body.aspect-bw .cube-btn.active .cube-btn-face {
 }
 
 .deck-resizer-grip {
-  width: 44px;
-  height: 3px;
-  background: var(--paper);
-  border: 1px solid var(--ink);
-  opacity: 0;
-  transition: opacity 0.15s ease;
+  display: none;
 }
 
 .deck-resizer:hover .deck-resizer-grip,
@@ -354,7 +356,7 @@ body.aspect-bw .cube-btn.active .cube-btn-face {
   opacity: 1;
 }
 
-/* Horizontal Distribution: Groups expand spacing across available width */
+/* Horizontal Distribution */
 .deck-inner {
   flex: 1 1 auto;
   min-height: 0;
@@ -397,10 +399,10 @@ body.aspect-bw .cube-btn.active .cube-btn-face {
   color: var(--ink);
 }
 
-/* Uniform SVG Icon Styling */
+/* Centralized Uniform SVG Icon Styling (Controlled by --icon-size) */
 .deck-icon {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-size);
+  height: var(--icon-size);
   object-fit: contain;
   display: block;
   flex-shrink: 0;
@@ -430,7 +432,7 @@ body.bg-black .deck-icon {
   position: absolute;
   inset: 0;
   background: var(--face-front);
-  border: 1px solid var(--ink);
+  border: var(--stroke) solid var(--ink);
   z-index: 3;
 }
 
@@ -441,9 +443,9 @@ body.bg-black .deck-icon {
   width: var(--extrude);
   height: 100%;
   background: var(--face-right);
-  border-top: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
-  border-bottom: 1.2px solid var(--ink);
+  border-top: var(--stroke) solid var(--ink);
+  border-right: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   transform: skewY(45deg);
   transform-origin: top left;
   z-index: 2;
@@ -456,45 +458,41 @@ body.bg-black .deck-icon {
   width: 100%;
   height: var(--extrude);
   background: var(--face-bottom);
-  border-left: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-left: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   border-right: none;
   transform: skewX(45deg);
   transform-origin: top left;
   z-index: 2;
 }
 
-/* 5 trattini verticali con le tacche esterne esattamente al limite del binario */
-.h-track-ticks {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 12px;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-  z-index: 1;
-}
-
 /* ==========================================================================
-   SECTION 1: DROP YOUR OTF & 3D RECESSED CAVITY (ESATTO COME ESEMPIO.SVG)
+   SECTION 1: DROP YOUR OTF & 3D RECESSED CAVITY
    ========================================================================== */
 .deck-col-fonts {
   width: 176px;
 }
 
-/* Titolo "Drop your OTF ↓" allineato a destra */
+/* Allinea "DROP YOUR OTF" al filo sinistro della box e mette la freccia ↓ subito accanto */
 .deck-header-fonts {
-  justify-content: flex-end;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 6px;
+  padding-left: 0;
 }
 
-/* Box esterno 1px netto */
+.deck-header-fonts .deck-arrow {
+  font-family: "Inter", sans-serif;
+  font-weight: 400;
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--ink);
+}
+
 .font-drop-well {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  border: 1px solid var(--ink);
+  border: var(--stroke) solid var(--ink);
   background: var(--well-bg);
   padding: 0;
   display: flex;
@@ -509,7 +507,6 @@ body.bg-black .deck-icon {
   outline-offset: -4px;
 }
 
-/* Lista cassetti piatta a tutta larghezza, appoggiata in cima */
 .font-drawers-list {
   position: relative;
   z-index: 3;
@@ -535,11 +532,10 @@ body.bg-black .deck-icon {
   height: 29px;
   padding: 0 9px 0 11px;
   background: var(--face-front);
-  border-bottom: 1px solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   transition: background 0.12s ease, color 0.12s ease;
 }
 
-/* Nessuna estrusione sporgente fuori dal cassetto: la profondità è della cavità sottostante */
 .drawer-right,
 .drawer-bottom {
   display: none;
@@ -554,15 +550,17 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 }
 
 .drawer-glyph {
-  font-size: 12px;
-  font-weight: 700;
+  font-family: "Inter", sans-serif;
+  font-weight: 400;
+  font-size: 11px;
   line-height: 1;
   flex-shrink: 0;
 }
 
 .drawer-title {
+  font-family: "Inter", sans-serif;
+  font-weight: 400;
   font-size: 11px;
-  font-weight: 300;
   letter-spacing: 0.01em;
   white-space: nowrap;
   overflow: hidden;
@@ -575,8 +573,9 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   background: transparent;
   border: none;
   color: inherit;
-  font-size: 13px;
-  font-weight: 300;
+  font-family: "Inter", sans-serif;
+  font-weight: 400;
+  font-size: 12px;
   line-height: 1;
   padding: 2px 3px;
   cursor: pointer;
@@ -588,7 +587,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   opacity: 1;
 }
 
-/* Cavità 3D incassata: occupa lo spazio sotto i cassetti (o tutto il box se vuoto) */
 .well-cavity {
   position: relative;
   flex: 1 1 auto;
@@ -597,73 +595,114 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   pointer-events: none;
 }
 
-/* Parete interna superiore (6px di profondità, senza grigi in Outline) */
+/* Spigolo diagonale a 45° nell'angolo in alto a sinistra della cavità (da 0,0 a 6px,6px) */
+.well-cavity::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: linear-gradient(
+    45deg,
+    transparent calc(50% - var(--stroke) * 0.6),
+    var(--ink) calc(50% - var(--stroke) * 0.6),
+    var(--ink) calc(50% + var(--stroke) * 0.6),
+    transparent calc(50% + var(--stroke) * 0.6)
+  );
+  z-index: 3;
+  pointer-events: none;
+}
+
 .well-recess-top {
   position: absolute;
   top: 0;
   left: 6px;
   right: 0;
   height: 6px;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   background: var(--face-bottom);
 }
 
-/* Parete interna sinistra (6px di profondità, senza grigi in Outline) */
 .well-recess-left {
   position: absolute;
   top: 6px;
   left: 0;
   bottom: 0;
   width: 6px;
-  border-right: 1px solid var(--ink);
+  border-right: var(--stroke) solid var(--ink);
   background: var(--face-right);
 }
 
-/* Spigolo diagonale 45° nell'angolo in alto a sinistra della cavità */
 .well-recess-corner {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 6px;
-  height: 6px;
-  color: var(--ink);
+  display: none;
 }
-
 /* ==========================================================================
    SECTION 2: TYPE (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d)
    ========================================================================== */
 .deck-col-type {
-  width: clamp(220px, 21vw, 300px);
+  width: auto;
 }
 
+/* Allinea il margine sinistro di "TYPE" all'inizio del binario (36px slot + 10px margin-right + 2px gap = 48px) */
+.deck-col-type .deck-header-row {
+  padding-left: 52px;
+  justify-content: flex-start;
+}
+
+/* Margine superiore uguale a BLOCK (6px sopra il binario superiore) */
 .h-sliders-stack {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   flex: 1 1 auto;
-  padding-top: 2px;
+  padding-top: 6px;
 }
 
 .h-slider-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
 .h-slider-main {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 2px;
   height: 26px;
-  padding-left: 7px;
 }
 
+.h-slider-main .deck-icon {
+  margin-top: calc(5px - var(--icon-size) / 2);
+  margin-left: 8px;
+}
+
+/* Centro orizzontale della box valore (18px / 2 = 9px) allineato al binario, con 16px totali di luce dal binario */
+.h-val-slot {
+  position: relative;
+  width: 36px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  margin-top: -4px;
+  margin-right: 14px;
+}
+
+/* Lunghezza binari orizzontali (--track-len) */
 .h-cube-track {
   position: relative;
-  flex: 1 1 auto;
+  flex: 0 0 var(--track-len);
+  width: var(--track-len);
   height: 26px;
   cursor: pointer;
   touch-action: none;
+}
+
+/* L'ultimo slider orizzontale chiude esattamente sulla punta inferiore dei suoi trattini (12.5px + 6px = 18.5px) */
+.h-slider-item:last-child .h-slider-main,
+.h-slider-item:last-child .h-cube-track {
+  height: 18.5px;
 }
 
 .h-track-line {
@@ -671,15 +710,16 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   left: 0;
   right: 0;
   top: 5px;
-  height: 1px;
+  height: var(--stroke);
   background: var(--ink);
   z-index: 1;
 }
+
 .h-track-ticks {
   position: absolute;
   left: 0;
   right: 0;
-  top: 16px;
+  top: 12.5px;
   height: 6px;
   pointer-events: none;
   z-index: 2;
@@ -688,7 +728,7 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 .h-track-ticks span {
   position: absolute;
   top: 0;
-  width: 1px;
+  width: var(--stroke);
   height: 6px;
   background: var(--ink);
   transform: translateX(-0.5px);
@@ -706,113 +746,129 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   z-index: 4;
 }
 
-.tiny-val-row {
-  display: flex;
-  justify-content: flex-end;
-  padding-right: 26px;
-}
-
+/* Valore numerico Inter Regular nero con lineetta animata dal centro */
 .tiny-val {
-  font-size: 8.5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  position: relative;
+  display: inline-block;
+  font-family: "Inter", sans-serif;
+  font-weight: 400;
+  font-size: 9.5px;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  opacity: 0.68;
-  cursor: text;
-  line-height: 1.1;
-  padding: 0 2px;
-}
-
-.tiny-val:hover {
   opacity: 1;
-  text-decoration: underline;
+  cursor: text;
+  line-height: 1;
+  padding: 0 0 2px 0;
+  white-space: nowrap;
 }
 
+.tiny-val::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--stroke);
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+/* La lineetta rimane nella stessa identica posizione sia in hover sia mentre digiti */
+.tiny-val:hover::after,
+.tiny-val:has(input)::after {
+  transform: scaleX(1);
+}
+
+/* Input attivo senza bordo proprio (usa la stessa identica lineetta dello span) */
 .slider-val-input {
-  width: 44px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 8.5px;
-  font-weight: 600;
+  display: inline-block;
+  width: auto;
+  min-width: 1ch;
+  max-width: 48px;
+  font-family: "Inter", sans-serif;
+  font-weight: 400;
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--ink);
-  padding: 0 2px;
-  height: 13px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
   outline: none;
 }
+
 /* ==========================================================================
-   SECTION 3: BLOCK (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d — Esatto SVG)
+   SECTION 3: BLOCK (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d)
    ========================================================================== */
 .deck-col-block {
-  width: clamp(220px, 21vw, 290px);
+  width: auto;
 }
 
+/* Allinea il margine sinistro di "BLOCK" all'asse centrale del filo del primo slider (12.5px) */
+.deck-col-block .deck-header-row {
+  padding-left: 12.5px;
+  justify-content: flex-start;
+}
+
+/* Stesso margine superiore di TYPE (6px) e chiusura a filo sul bordo inferiore comune */
 .v-sliders-row {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
+  padding-top: 6px;
 }
 
+/* Spazio di sicurezza sopra e sotto (12px) per evitare che il cubetto (sporgenza 11px su / 7px giù) copra icona o valore */
 .v-slider-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  flex: 1 1 0;
+  width: 38px;
   min-height: 0;
-  gap: 8px;
+  gap: 12px;
 }
 
-.v-slider-stage {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  padding-top: 7px;
-  padding-bottom: 4px;
+/* Centro icona (19px - 6.5px = 12.5px) allineato all'asse centrale del filo */
+.v-top-icon {
+  flex-shrink: 0;
+  transform: translateX(-6.5px);
 }
 
+/* Il binario verticale si allunga dinamicamente per riempire tutta l'altezza della plancia */
 .v-cube-track {
   position: relative;
-  width: 28px;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 60px;
+  width: 22px;
   cursor: pointer;
   touch-action: none;
 }
 
-/* Filo verticale che attraversa il terzo sinistro del cubetto come in slider vert es.svg */
 .v-track-line {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 4px;
-  width: 1px;
+  left: 4.5px;
+  width: var(--stroke);
   background: var(--ink);
+  transform: translateX(-50%);
   z-index: 1;
 }
 
-/* 5 righette orizzontali posizionate matematicamente a 0%, 25%, 50%, 75%, 100% */
+/* 5 righette orizzontali identiche a TYPE (distanza 7.5px dal filo + lunghezza 6px = 17.5px, coperte dal cubetto 3D) */
 .v-track-ticks {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 22px;
-  width: 6px;
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* 5 righette orizzontali con la stessa identica distanza dalla riga (11px: 4px + 11px = 15px) */
-.v-track-ticks {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 15px;
+  left: 11.5px;
   width: 6px;
   pointer-events: none;
   z-index: 2;
@@ -822,7 +878,7 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   position: absolute;
   left: 0;
   width: 6px;
-  height: 1px;
+  height: var(--stroke);
   background: var(--ink);
   transform: translateY(-0.5px);
 }
@@ -839,20 +895,26 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   z-index: 4;
 }
 
-.v-side-icon {
-  position: absolute;
-  left: calc(50% + 14px);
-  top: 50%;
-  transform: translateY(-50%);
-  width: 13px;
-  height: 13px;
-  pointer-events: none;
+/* La base della lineetta sotto il valore di BLOCK tocca esattamente il bordo inferiore comune */
+.v-val-slot {
+  position: relative;
+  width: 100%;
+  height: 11px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-shrink: 0;
+  transform: translateX(-6.5px);
+}
+
+.v-val-slot .slider-val-input {
+  text-align: center;
 }
 /* ==========================================================================
    SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Dial)
    ========================================================================== */
 .deck-col-view {
-  width: 108px;
+  width: 112px;
 }
 
 .view-controls-body {
@@ -864,7 +926,7 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   gap: 14px;
 }
 
-/* 4a: Elevator Switch */
+/* 4a: Elevator Switch (Cursore piatto + profondità inferiore che scorre su e giù) */
 .elevator-col {
   display: flex;
   flex-direction: column;
@@ -893,32 +955,104 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   position: relative;
   flex: 1 1 auto;
   min-height: 76px;
-  width: 18px;
-  cursor: pointer;
-}
-
-.elevator-well {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 2px;
   width: 12px;
-  border: 1px solid var(--ink);
+  border: var(--stroke) solid var(--ink);
   background: var(--well-bg);
+  cursor: pointer;
+  overflow: hidden;
 }
 
 .elevator-car {
   position: absolute;
-  left: 2px;
+  left: 0;
+  right: 0;
   top: 0;
-  width: 12px;
-  height: 36px;
+  height: 38%;
+  background: var(--face-front);
+  border-bottom: var(--stroke) solid var(--ink);
   transition: top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 3;
+  z-index: 2;
+}
+
+/* Faccia inferiore di profondità del cursore (4px): scorre solidale sotto il blocchetto */
+.elev-car-bottom {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  display: block;
+  overflow: visible;
+  transition: opacity 0.16s ease;
+  pointer-events: none;
+}
+
+.elev-car-bottom polygon {
+  fill: var(--face-bottom);
+}
+
+.elev-car-bottom line,
+.elev-car-bottom polyline {
+  stroke: var(--ink);
+  stroke-width: var(--stroke);
+  stroke-linejoin: round;
+  stroke-linecap: square;
 }
 
 .elevator-shaft.is-perspective .elevator-car {
-  top: calc(100% - 40px);
+  top: 62%;
+  border-bottom: none;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.elevator-shaft.is-perspective .elev-car-bottom {
+  opacity: 0;
+}
+
+/* Cavità fissa dietro l'ascensore (identica a .well-cavity della Sezione 1, con smusso da 4px) */
+.elevator-cavity {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.elev-recess-top {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  right: 0;
+  height: 4px;
+  border-bottom: var(--stroke) solid var(--ink);
+  background: var(--face-bottom);
+}
+
+.elev-recess-left {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+  border-right: var(--stroke) solid var(--ink);
+  background: var(--face-right);
+}
+
+.elevator-cavity::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  background: linear-gradient(
+    45deg,
+    transparent calc(50% - var(--stroke) * 0.6),
+    var(--ink) calc(50% - var(--stroke) * 0.6),
+    var(--ink) calc(50% + var(--stroke) * 0.6),
+    transparent calc(50% + var(--stroke) * 0.6)
+  );
+  z-index: 2;
+  pointer-events: none;
 }
 
 /* 4b: Hinged 3D Brick Rotary Dial */
@@ -955,14 +1089,14 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   top: 6px;
   left: 50%;
   width: 6px;
-  height: 1px;
+  height: var(--stroke);
   transform: translateX(-50%);
 }
 
 .dial-tick-right {
   right: 2px;
   top: 46%;
-  width: 1px;
+  width: var(--stroke);
   height: 6px;
   transform: translateY(-50%);
 }
@@ -1001,7 +1135,7 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   position: absolute;
   inset: 0;
   background: var(--face-front);
-  border: 1px solid var(--ink);
+  border: var(--stroke) solid var(--ink);
   z-index: 3;
 }
 
@@ -1012,9 +1146,9 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   width: 6px;
   height: 100%;
   background: var(--face-right);
-  border-top: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-top: var(--stroke) solid var(--ink);
+  border-right: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   transform: skewY(42deg);
   transform-origin: top left;
   z-index: 2;
@@ -1028,9 +1162,9 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   width: 100%;
   height: 5px;
   background: var(--face-bottom);
-  border-left: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-left: var(--stroke) solid var(--ink);
+  border-right: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   transform: skewX(48deg);
   transform-origin: top left;
   z-index: 2;
@@ -1057,12 +1191,11 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   background: transparent;
   border-style: dashed;
 }
-
 /* ==========================================================================
    SECTION 5: ASPECT (Latching 3D Buttons 5a, 5b, 5c)
    ========================================================================== */
 .deck-col-aspect {
-  width: 72px;
+  width: 78px;
 }
 
 .aspect-stack {
@@ -1145,7 +1278,7 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   align-items: center;
   justify-content: center;
   background: var(--face-front);
-  border: 1px solid var(--ink);
+  border: var(--stroke) solid var(--ink);
   font-size: 13px;
   color: var(--ink);
   z-index: 3;
@@ -1159,9 +1292,9 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   width: 5px;
   height: calc(100% - 5px);
   background: var(--face-right);
-  border-top: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-top: var(--stroke) solid var(--ink);
+  border-right: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   transform: skewY(45deg);
   transform-origin: top left;
   z-index: 2;
@@ -1174,9 +1307,9 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   width: calc(100% - 5px);
   height: 5px;
   background: var(--face-bottom);
-  border-left: 1px solid var(--ink);
-  border-right: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-left: var(--stroke) solid var(--ink);
+  border-right: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   transform: skewX(45deg);
   transform-origin: top left;
   z-index: 2;
@@ -1216,4 +1349,28 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 
 .format-latch.active .format-ext {
   font-weight: 700;
+}
+
+/* ==========================================================================
+   UNIFORMAZIONE TIPOGRAFICA INTER REGULAR (400) SU TUTTA L'INTERFACCIA
+   ========================================================================== */
+button,
+input,
+textarea,
+.badge,
+.brand-title,
+.scope-badge,
+.stage-hud,
+.cube-btn,
+.deck-label,
+.deck-arrow,
+.drawer-glyph,
+.drawer-title,
+.drawer-close,
+.tiny-val,
+.slider-val-input,
+.format-ext,
+.format-latch.active .format-ext {
+  font-family: "Inter", sans-serif;
+  font-weight: 400;
 }

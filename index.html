@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3D Negative Space Type Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 
   <!-- Libraries for .otf vector parsing, 2D booleans, triangulation, and 3D rendering -->
@@ -71,26 +74,19 @@ JUMPS OVER THE LAZY DOG</textarea>
       </div>
 
       <div class="deck-inner">
-       <!-- SECTION 1: Drop your OTF + 3D Recessed Cavity & Flush Font Drawers -->
-        <section class="deck-col deck-col-fonts" aria-label="Font Drawers">
+        <!-- SECTION 1: DROP YOUR OTF -->
+        <section class="deck-col deck-col-fonts" aria-label="Font Drop Zone">
           <div class="deck-header-row deck-header-fonts">
-            <span class="deck-label">Drop your OTF</span>
-            <span class="deck-arrow">↓</span>
+            <span class="deck-label">DROP YOUR OTF</span>
+            <span class="deck-arrow" aria-hidden="true">↓</span>
           </div>
 
-          <div class="font-drop-well" id="fontDropWell" title="Trascina qui un file .OTF/.TTF oppure clicca">
-            <!-- Cassetti font impilati a filo in alto -->
+          <div class="font-drop-well" id="fontDropWell" title="Drop .otf / .ttf / .woff font files or click to browse">
             <div class="font-drawers-list" id="fontDrawersList"></div>
-
-            <!-- Cavità 3D sottostante (inizia esattamente sotto i cassetti) -->
             <div class="well-cavity" aria-hidden="true">
               <div class="well-recess-top"></div>
               <div class="well-recess-left"></div>
-              <svg class="well-recess-corner" viewBox="0 0 10 10" preserveAspectRatio="none">
-                <line x1="0" y1="0" x2="10" y2="10" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" />
-              </svg>
             </div>
-
             <input type="file" id="fontFileInput" accept=".otf,.ttf,.woff" multiple hidden />
           </div>
         </section>
@@ -105,6 +101,9 @@ JUMPS OVER THE LAZY DOG</textarea>
             <!-- 2a: Type Size -->
             <div class="h-slider-item" data-scope="global">
               <div class="h-slider-main">
+                <div class="h-val-slot">
+                  <span class="tiny-val" id="valSize" title="Click to type value">116pt</span>
+                </div>
                 <div class="h-cube-track" data-param="fontSize">
                   <div class="h-track-line"></div>
                   <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
@@ -114,16 +113,16 @@ JUMPS OVER THE LAZY DOG</textarea>
                     <span class="cube-bottom"></span>
                   </div>
                 </div>
-                <img class="deck-icon" src="./icons/SVG/type/typeSize_1.svg" alt="Type Size" title="Type Size" />
-              </div>
-              <div class="tiny-val-row">
-                <span class="tiny-val" id="valSize" title="Click to type value">112pt</span>
+                <img class="deck-icon" src="./icons/SVG/type/typeSize.svg" alt="Type Size" title="Type Size" />
               </div>
             </div>
 
             <!-- 2b: Type Spacing -->
             <div class="h-slider-item" data-scope="global">
               <div class="h-slider-main">
+                <div class="h-val-slot">
+                  <span class="tiny-val" id="valSpacing" title="Click to type value">25pt</span>
+                </div>
                 <div class="h-cube-track" data-param="blockSpacing">
                   <div class="h-track-line"></div>
                   <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
@@ -133,16 +132,16 @@ JUMPS OVER THE LAZY DOG</textarea>
                     <span class="cube-bottom"></span>
                   </div>
                 </div>
-                <img class="deck-icon" src="./icons/SVG/type/typeSpacing_1.svg" alt="Type Spacing" title="Type Spacing" />
-              </div>
-              <div class="tiny-val-row">
-                <span class="tiny-val" id="valSpacing" title="Click to type value">21pt</span>
+                <img class="deck-icon" src="./icons/SVG/type/typeSpacing.svg" alt="Type Spacing" title="Type Spacing" />
               </div>
             </div>
 
             <!-- 2c: Type Interline -->
             <div class="h-slider-item" data-scope="global">
               <div class="h-slider-main">
+                <div class="h-val-slot">
+                  <span class="tiny-val" id="valLineSpacing" title="Click to type value">50pt</span>
+                </div>
                 <div class="h-cube-track" data-param="lineSpacing">
                   <div class="h-track-line"></div>
                   <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
@@ -152,16 +151,16 @@ JUMPS OVER THE LAZY DOG</textarea>
                     <span class="cube-bottom"></span>
                   </div>
                 </div>
-                <img class="deck-icon" src="./icons/SVG/type/typeInterline_1.svg" alt="Type Interline" title="Type Interline" />
-              </div>
-              <div class="tiny-val-row">
-                <span class="tiny-val" id="valLineSpacing" title="Click to type value">24pt</span>
+                <img class="deck-icon" src="./icons/SVG/type/typeInterline.svg" alt="Type Interline" title="Type Interline" />
               </div>
             </div>
 
             <!-- 2d: General Stroke -->
             <div class="h-slider-item" data-scope="global">
               <div class="h-slider-main">
+                <div class="h-val-slot">
+                  <span class="tiny-val" id="valStroke" title="Click to type value">0.75pt</span>
+                </div>
                 <div class="h-cube-track" data-param="strokeWidth">
                   <div class="h-track-line"></div>
                   <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
@@ -171,10 +170,7 @@ JUMPS OVER THE LAZY DOG</textarea>
                     <span class="cube-bottom"></span>
                   </div>
                 </div>
-                <img class="deck-icon" src="./icons/SVG/type/generalStroke_1.svg" alt="General Stroke" title="General Stroke" />
-              </div>
-              <div class="tiny-val-row">
-                <span class="tiny-val" id="valStroke" title="Click to type value">1.5pt</span>
+                <img class="deck-icon" src="./icons/SVG/type/generalStroke.svg" alt="General Stroke" title="General Stroke" />
               </div>
             </div>
           </div>
@@ -189,73 +185,74 @@ JUMPS OVER THE LAZY DOG</textarea>
           <div class="v-sliders-row">
             <!-- 3a: Block Width -->
             <div class="v-slider-item" data-scope="local">
-              <div class="v-slider-stage">
-                <div class="v-cube-track" data-param="blockWidth">
-                  <div class="v-track-line"></div>
-                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                  <div class="cube-thumb" id="thumbWidth" role="slider" tabindex="0" aria-label="Block Width">
-                    <span class="cube-front"></span>
-                    <span class="cube-right"></span>
-                    <span class="cube-bottom"></span>
-                  </div>
+              <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockWidth.svg" alt="Block Width" title="Block Width" />
+              <div class="v-cube-track" data-param="blockWidth">
+                <div class="v-track-line"></div>
+                <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="cube-thumb" id="thumbWidth" role="slider" tabindex="0" aria-label="Block Width">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
                 </div>
-                <img class="deck-icon v-side-icon" src="./icons/SVG/block/blockWidth_1.svg" alt="Block Width" title="Block Width" />
               </div>
-              <span class="tiny-val" id="valWidth" title="Click to type value">112pt</span>
+              <div class="v-val-slot">
+                <span class="tiny-val" id="valWidth" title="Click to type value">112pt</span>
+              </div>
             </div>
 
             <!-- 3b: Block Depth -->
             <div class="v-slider-item" data-scope="local">
-              <div class="v-slider-stage">
-                <div class="v-cube-track" data-param="depth">
-                  <div class="v-track-line"></div>
-                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                  <div class="cube-thumb" id="thumbDepth" role="slider" tabindex="0" aria-label="Block Depth">
-                    <span class="cube-front"></span>
-                    <span class="cube-right"></span>
-                    <span class="cube-bottom"></span>
-                  </div>
+              <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockDepth.svg" alt="Block Depth" title="Block Depth" />
+              <div class="v-cube-track" data-param="depth">
+                <div class="v-track-line"></div>
+                <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="cube-thumb" id="thumbDepth" role="slider" tabindex="0" aria-label="Block Depth">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
                 </div>
-                <img class="deck-icon v-side-icon" src="./icons/SVG/block/blockDepth_1.svg" alt="Block Depth" title="Block Depth" />
               </div>
-              <span class="tiny-val" id="valDepth" title="Click to type value">64pt</span>
+              <div class="v-val-slot">
+                <span class="tiny-val" id="valDepth" title="Click to type value">64pt</span>
+              </div>
             </div>
 
             <!-- 3c: Block Taper -->
             <div class="v-slider-item" data-scope="local">
-              <div class="v-slider-stage">
-                <div class="v-cube-track" data-param="taper">
-                  <div class="v-track-line"></div>
-                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                  <div class="cube-thumb" id="thumbTaper" role="slider" tabindex="0" aria-label="Block Taper">
-                    <span class="cube-front"></span>
-                    <span class="cube-right"></span>
-                    <span class="cube-bottom"></span>
-                  </div>
+              <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockTaper.svg" alt="Block Taper" title="Block Taper" />
+              <div class="v-cube-track" data-param="taper">
+                <div class="v-track-line"></div>
+                <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="cube-thumb" id="thumbTaper" role="slider" tabindex="0" aria-label="Block Taper">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
                 </div>
-                <img class="deck-icon v-side-icon" src="./icons/SVG/block/blockTaper.svg" alt="Block Taper" title="Block Taper" />
               </div>
-              <span class="tiny-val" id="valTaper" title="Click to type value">0%</span>
+              <div class="v-val-slot">
+                <span class="tiny-val" id="valTaper" title="Click to type value">0%</span>
+              </div>
             </div>
 
             <!-- 3d: Block Twist -->
             <div class="v-slider-item" data-scope="local">
-              <div class="v-slider-stage">
-                <div class="v-cube-track" data-param="twist">
-                  <div class="v-track-line"></div>
-                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                  <div class="cube-thumb" id="thumbTwist" role="slider" tabindex="0" aria-label="Block Twist">
-                    <span class="cube-front"></span>
-                    <span class="cube-right"></span>
-                    <span class="cube-bottom"></span>
-                  </div>
+              <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockTwist.svg" alt="Block Twist" title="Block Twist" />
+              <div class="v-cube-track" data-param="twist">
+                <div class="v-track-line"></div>
+                <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="cube-thumb" id="thumbTwist" role="slider" tabindex="0" aria-label="Block Twist">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
                 </div>
-                <img class="deck-icon v-side-icon" src="./icons/SVG/block/blockTwist.svg" alt="Block Twist" title="Block Twist" />
               </div>
-              <span class="tiny-val" id="valTwist" title="Click to type value">0°</span>
+              <div class="v-val-slot">
+                <span class="tiny-val" id="valTwist" title="Click to type value">0°</span>
+              </div>
             </div>
           </div>
         </section>
+
         <!-- SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Knob) -->
         <section class="deck-col deck-col-view" aria-label="View Controls">
           <div class="deck-header-row">
@@ -266,15 +263,20 @@ JUMPS OVER THE LAZY DOG</textarea>
             <!-- 4a: Elevator View Switch (Orthogonal Top / Perspective Bottom) -->
             <div class="elevator-col">
               <button type="button" class="view-icon-btn" id="btnViewOrtho" title="Orthogonal View">
-                <img class="deck-icon" src="./icons/SVG/view/ortogonalView.svg" alt="Orthogonal View" />
+                <img class="deck-icon" src="./icons/SVG/view/orthogonalView.svg" alt="Orthogonal View" />
               </button>
 
-              <div class="elevator-shaft" id="elevatorSwitch" role="switch" aria-checked="true" tabindex="0" title="Switch Orthogonal / Perspective">
-                <div class="elevator-well"></div>
+          <div class="elevator-shaft" id="elevatorSwitch" role="switch" aria-checked="true" tabindex="0" title="Switch Orthogonal / Perspective">
+                <div class="elevator-cavity" aria-hidden="true">
+                  <div class="elev-recess-top"></div>
+                  <div class="elev-recess-left"></div>
+                </div>
                 <div class="elevator-car" id="elevatorCar">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
+                  <svg class="elev-car-bottom" viewBox="0 0 10.5 4" preserveAspectRatio="none" aria-hidden="true">
+                    <polygon points="0,0 10.5,0 10.5,4 4,4" />
+                    <line x1="0" y1="0" x2="10.5" y2="0" vector-effect="non-scaling-stroke" />
+                    <polyline points="0,0 4,4 10.5,4" fill="none" vector-effect="non-scaling-stroke" />
+                  </svg>
                 </div>
               </div>
 

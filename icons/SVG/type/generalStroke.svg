@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: none;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
+    <g>
+      <rect class="cls-1" width="36" height="36"/>
+      <g>
+        <path d="M13.04,26.52h-1.09V8.17h1.09V26.52Z"/>
+        <path d="M24.25,26.52h-2.2V8.17h2.2V26.52Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

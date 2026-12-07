@@ -1,6 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14.67 12.76">
-  <g id="ICONE">
-    <path d="M14.55,6.43s-3.13-1.96-5.09-4.8l-.94-1.63L0,4.92l3.05,5.28c.91,2.36,1.75,2.56,1.98,2.56.02,0,.03,0,.05,0h9.59v-6.26L14.55,6.43ZM14.17,6.78v5.03c-.71-.94-2.08-3.11-2.46-6.3l-.81-1.4C12.33,5.55,13.75,6.51,14.17,6.78ZM8.32.69c.22.42.46.82.72,1.21l1.98,3.42-7.66,4.43L.68,5.11,8.32.69ZM5.06,12.25s-.66-.05-1.47-2.06l7.66-4.42c.45,3.41,1.94,5.62,2.63,6.48H5.06Z"/>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <defs>
+    <style>
+      .cls-1, .cls-2 {
+        fill: none;
+      }
+
+      .cls-2 {
+        stroke: #000;
+        stroke-miterlimit: 10;
+        stroke-width: 1.25px;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
+    <g>
+      <rect class="cls-1" width="36" height="36"/>
+      <g>
+        <path class="cls-2" d="M10.43,24.24c1.65,4.29,3.08,4.12,3.08,4.12h15.91v-9.98s-7.18-4.45-10.22-10.74"/>
+        <path class="cls-2" d="M29.42,28.36s-4.08-4.19-4.99-11.81"/>
+        <rect class="cls-2" x="6.87" y="10.95" width="15.92" height="9.98" transform="translate(-5.98 9.55) rotate(-30)"/>
+      </g>
+    </g>
   </g>
 </svg>

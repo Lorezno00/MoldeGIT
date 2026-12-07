@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 494.81 358.1">
+  <defs>
+    <style>
+      .cls-1, .cls-2, .cls-3, .cls-4 {
+        fill: none;
+      }
+
+      .cls-5, .cls-6 {
+        font-family: Inter-Regular, Inter;
+      }
+
+      .cls-5, .cls-7 {
+        font-size: 10.22px;
+        letter-spacing: .04em;
+      }
+
+      .cls-8 {
+        letter-spacing: 0em;
+      }
+
+      .cls-2 {
+        stroke-width: .5px;
+      }
+
+      .cls-2, .cls-3, .cls-4 {
+        stroke: #000;
+        stroke-miterlimit: 10;
+      }
+
+      .cls-4 {
+        stroke-width: 1.25px;
+      }
+
+      .cls-6 {
+        font-size: 15.33px;
+        letter-spacing: .04em;
+      }
+
+      .cls-7 {
+        font-family: Inter-Medium, Inter;
+        font-weight: 500;
+      }
+
+      .cls-9 {
+        letter-spacing: -.06em;
+      }
+
+      .cls-10 {
+        font-family: 'FractulVariable_230.000wght_0ital', 'Fractul Variable';
+        font-size: 12px;
+        font-variation-settings: 'wght' 230;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
+    <text class="cls-10" transform="translate(39.1 10.14)"><tspan class="cls-8" x="0" y="0">T</tspan><tspan x="6.56" y="0">YPE</tspan></text>
+    <text class="cls-10" transform="translate(456.52 10.14)"><tspan x="0" y="0">B</tspan><tspan class="cls-9" x="6.65" y="0">L</tspan><tspan x="11.54" y="0">OCK</tspan></text>
+    <g>
+      <polygon class="cls-3" points="452.14 180.32 452.14 196.65 456.54 201.06 473.08 201.27 473.08 184.93 468.47 180.32 452.14 180.32"/>
+      <polyline class="cls-3" points="452.14 196.65 468.47 196.65 468.47 180.32"/>
+      <line class="cls-3" x1="473.08" y1="201.27" x2="468.47" y2="196.65"/>
+    </g>
+    <g>
+      <text transform="translate(342.54 33.65)"><tspan><tspan class="cls-7" x="0" y="0">A</tspan><tspan class="cls-6" x="7.56" y="0">A</tspan></tspan></text>
+      <rect class="cls-1" x="333.5" y="11.48" width="36" height="36"/>
+    </g>
+    <text class="cls-5" transform="translate(0 32.26)"><tspan x="0" y="0">112pt.</tspan></text>
+    <line class="cls-3" x1="178.9" y1="29.48" x2="39.1" y2="29.48"/>
+    <line class="cls-3" x1="199.85" y1="29.48" x2="333.5" y2="29.48"/>
+    <g>
+      <polygon class="cls-3" points="178.9 24.86 178.9 41.19 183.31 45.59 199.85 45.81 199.85 29.47 195.23 24.86 178.9 24.86"/>
+      <polyline class="cls-3" points="178.9 41.19 195.23 41.19 195.23 24.86"/>
+      <line class="cls-3" x1="199.85" y1="45.81" x2="195.23" y2="41.19"/>
+    </g>
+    <line class="cls-2" x1="332.74" y1="37.47" x2="332.74" y2="45.95"/>
+    <line class="cls-2" x1="39.1" y1="37.47" x2="39.1" y2="45.95"/>
+    <line class="cls-2" x1="119.47" y1="37.47" x2="119.47" y2="45.95"/>
+    <line class="cls-2" x1="259.28" y1="37.47" x2="259.28" y2="45.95"/>
+    <g>
+      <text transform="translate(342.54 344.27)"><tspan><tspan class="cls-7" x="0" y="0">A</tspan><tspan class="cls-6" x="7.56" y="0">A</tspan></tspan></text>
+      <rect class="cls-1" x="333.5" y="322.1" width="36" height="36"/>
+    </g>
+    <text class="cls-5" transform="translate(0 342.88)"><tspan x="0" y="0">112pt.</tspan></text>
+    <line class="cls-3" x1="178.9" y1="340.1" x2="39.1" y2="340.1"/>
+    <line class="cls-3" x1="199.85" y1="340.1" x2="333.5" y2="340.1"/>
+    <g>
+      <polygon class="cls-3" points="178.9 335.48 178.9 351.81 183.31 356.22 199.85 356.43 199.85 340.1 195.23 335.48 178.9 335.48"/>
+      <polyline class="cls-3" points="178.9 351.81 195.23 351.81 195.23 335.48"/>
+      <line class="cls-3" x1="199.85" y1="356.43" x2="195.23" y2="351.81"/>
+    </g>
+    <line class="cls-2" x1="332.74" y1="348.1" x2="332.74" y2="356.58"/>
+    <line class="cls-2" x1="39.1" y1="348.1" x2="39.1" y2="356.58"/>
+    <line class="cls-2" x1="119.47" y1="348.1" x2="119.47" y2="356.58"/>
+    <line class="cls-2" x1="259.28" y1="348.1" x2="259.28" y2="356.58"/>
+    <text class="cls-5" transform="translate(441.17 351.75)"><tspan x="0" y="0">112pt.</tspan></text>
+    <line class="cls-3" x1="471.86" y1="356.97" x2="441.35" y2="356.97"/>
+    <line class="cls-3" x1="456.52" y1="201.27" x2="456.52" y2="341.08"/>
+    <line class="cls-3" x1="456.52" y1="180.33" x2="456.52" y2="46.68"/>
+    <line class="cls-3" x1="464.52" y1="47.43" x2="473" y2="47.43"/>
+    <line class="cls-3" x1="464.52" y1="341.08" x2="473" y2="341.08"/>
+    <line class="cls-3" x1="464.52" y1="260.7" x2="473" y2="260.7"/>
+    <line class="cls-3" x1="464.52" y1="120.9" x2="473" y2="120.9"/>
+    <g>
+      <rect class="cls-1" x="438.52" y="11.43" width="36" height="36"/>
+      <path d="M444.62,37.27l4.88-4.89.84.83-3.46,3.46h19.29l-3.46-3.46.84-.83,4.88,4.89-4.88,4.88-.84-.84,3.46-3.45h-19.29l3.46,3.45-.84.84L444.62,37.27Z"/>
+      <rect class="cls-4" x="448.56" y="18.62" width="15.92" height="9.98"/>
+    </g>
+  </g>
+</svg>

@@ -1100,7 +1100,16 @@ function initCustom3DSliders() {
       positionCubeThumb(paramName, snappedRatio);
     };
 
+    const stopDrag = (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (e && e.pointerId !== undefined && trackEl.hasPointerCapture(e.pointerId)) {
+        trackEl.releasePointerCapture(e.pointerId);
+      }
+    };
+
     trackEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
       e.preventDefault();
       isDragging = true;
       trackEl.setPointerCapture(e.pointerId);
@@ -1109,15 +1118,21 @@ function initCustom3DSliders() {
 
     trackEl.addEventListener('pointermove', (e) => {
       if (!isDragging) return;
+      if ((e.buttons & 1) === 0) {
+        stopDrag(e);
+        return;
+      }
       applyPointerPosition(e.clientX, e.clientY, e.altKey);
     });
 
-    const stopDrag = () => {
-      isDragging = false;
-    };
-
     trackEl.addEventListener('pointerup', stopDrag);
     trackEl.addEventListener('pointercancel', stopDrag);
+    trackEl.addEventListener('lostpointercapture', () => {
+      isDragging = false;
+    });
+    window.addEventListener('blur', () => {
+      isDragging = false;
+    });
 
     if (thumb) {
       thumb.addEventListener('keydown', (e) => {
@@ -3761,6 +3776,13 @@ function makeInlineEditableValue(valEl, spec) {
     input.className = 'slider-val-input';
     input.value = String(Number(currentVal.toFixed(2)));
 
+    // Ridimensiona dinamicamente l'input in base ai caratteri presenti (hug)
+    const syncInputWidth = () => {
+    input.style.width = `${Math.max(1, input.value.length)}ch`;
+    };
+    syncInputWidth();
+    input.addEventListener('input', syncInputWidth);
+
     valEl.textContent = '';
     valEl.appendChild(input);
     input.focus();
@@ -3815,6 +3837,7 @@ function makeInlineEditableValue(valEl, spec) {
         const next = Math.min(max, Math.max(min, base + delta));
         const factor = Math.pow(10, decimals);
         input.value = String(Math.round(next * factor) / factor);
+        syncInputWidth();
         input.select();
       }
     });

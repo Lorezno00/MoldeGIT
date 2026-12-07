@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: none;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
+    <g>
+      <g>
+        <path d="M9.29,22.17l2.68-7.44h1.29l2.68,7.44h-1.19l-.68-1.97h-2.91l-.68,1.97H9.29ZM13.74,19.26l-1.1-3.18h-.05l-1.1,3.18H13.74Z"/>
+        <path d="M16.99,22.17l4.1-11.15h1.39l4.1,11.15h-1.42l-1.12-3.16h-4.51l-1.12,3.16H16.99ZM23.61,17.81l-1.78-5.03h-.09l-1.79,5.03H23.61Z"/>
+      </g>
+      <rect class="cls-1" width="36" height="36"/>
+    </g>
+  </g>
+</svg>

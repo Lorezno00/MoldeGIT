@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17.33 146.04">
+  <defs>
+    <style>
+      .cls-1 {
+        opacity: .47;
+      }
+
+      .cls-1, .cls-2 {
+        stroke-miterlimit: 10;
+      }
+
+      .cls-1, .cls-2, .cls-3 {
+        fill: none;
+        stroke: #000;
+      }
+    </style>
+  </defs>
+  <g id="ORTO">
+    <rect class="cls-1" x=".5" y=".5" width="16.33" height="54.39"/>
+    <polyline class="cls-2" points="16.83 59.89 5.5 59.89 .5 54.89 .5 .5 .5 .5"/>
+    <line class="cls-2" x1="16.83" y1="54.89" x2=".5" y2="54.89"/>
+    <rect class="cls-3" x=".5" y=".5" width="16.33" height="145.04"/>
+    <line class="cls-3" x1="5.5" y1="145.54" x2="5.5" y2="59.89"/>
+  </g>
+</svg>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 369.5 47.48">
+  <defs>
+    <style>
+      .cls-1, .cls-2, .cls-3, .cls-4 {
+        fill: none;
+      }
+
+      .cls-5, .cls-6 {
+        font-family: Inter-Regular, Inter;
+      }
+
+      .cls-5, .cls-7 {
+        font-size: 10.22px;
+        letter-spacing: .04em;
+      }
+
+      .cls-2 {
+        stroke: red;
+      }
+
+      .cls-2, .cls-3, .cls-4 {
+        stroke-miterlimit: 10;
+      }
+
+      .cls-8 {
+        letter-spacing: 0em;
+      }
+
+      .cls-3 {
+        stroke-width: .5px;
+      }
+
+      .cls-3, .cls-4 {
+        stroke: #000;
+      }
+
+      .cls-6 {
+        font-size: 15.33px;
+        letter-spacing: .04em;
+      }
+
+      .cls-7 {
+        font-family: Inter-Medium, Inter;
+        font-weight: 500;
+      }
+
+      .cls-9 {
+        font-family: 'FractulVariable_230.000wght_0ital', 'Fractul Variable';
+        font-size: 12px;
+        font-variation-settings: 'wght' 230;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
+    <text class="cls-9" transform="translate(39.1 10.14)"><tspan class="cls-8" x="0" y="0">T</tspan><tspan x="6.56" y="0">YPE</tspan></text>
+    <g>
+      <text transform="translate(342.54 33.65)"><tspan><tspan class="cls-7" x="0" y="0">A</tspan><tspan class="cls-6" x="7.56" y="0">A</tspan></tspan></text>
+      <rect class="cls-1" x="333.5" y="11.48" width="36" height="36"/>
+    </g>
+    <text class="cls-5" transform="translate(0 32.26)"><tspan x="0" y="0">112pt.</tspan></text>
+    <line class="cls-4" x1="178.9" y1="29.48" x2="39.1" y2="29.48"/>
+    <line class="cls-4" x1="199.85" y1="29.48" x2="333.5" y2="29.48"/>
+    <g>
+      <polygon class="cls-4" points="178.9 24.86 178.9 41.19 183.31 45.59 199.85 45.81 199.85 29.47 195.24 24.86 178.9 24.86"/>
+      <polyline class="cls-4" points="178.9 41.19 195.24 41.19 195.24 24.86"/>
+      <line class="cls-4" x1="199.85" y1="45.81" x2="195.24" y2="41.19"/>
+    </g>
+    <line class="cls-3" x1="332.74" y1="37.47" x2="332.74" y2="45.95"/>
+    <line class="cls-3" x1="39.1" y1="37.47" x2="39.1" y2="45.95"/>
+    <line class="cls-3" x1="119.47" y1="37.47" x2="119.47" y2="45.95"/>
+    <line class="cls-3" x1="259.28" y1="37.47" x2="259.28" y2="45.95"/>
+    <line class="cls-2" x1="39.1" y1="32.68" x2="39.1" y2="2.81"/>
+  </g>
+</svg>

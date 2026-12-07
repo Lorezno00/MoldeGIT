@@ -1,10 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12.5 10.31">
-  <g id="ICONE">
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <defs>
+    <style>
+      .cls-1, .cls-2 {
+        fill: none;
+      }
+
+      .cls-2 {
+        stroke: #000;
+        stroke-miterlimit: 10;
+        stroke-width: 1.25px;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
     <g>
-      <path d="M12.5,10.31H2.73L0,2.73V0l3.91.02,8.59,4.02V10.31ZM3.08,9.81h8.92v-5.45L3.75.5H.5v2.19L3.08,9.81Z"/>
-      <polygon points="12.08 10.25 3.55 2.85 3.55 .25 4.05 .25 4.05 2.62 12.41 9.87 12.08 10.25"/>
-      <rect x=".25" y="2.48" width="3.55" height=".5"/>
+      <rect class="cls-1" width="36" height="36"/>
+      <g>
+        <polygon class="cls-2" points="7.78 9.64 7.78 13.87 12.3 26.36 28.22 26.36 28.22 16.38 13.83 9.64 7.78 9.64"/>
+        <polyline class="cls-2" points="28.22 26.36 13.83 13.87 13.83 9.64"/>
+        <line class="cls-2" x1="7.78" y1="13.87" x2="13.83" y2="13.87"/>
+      </g>
     </g>
   </g>
 </svg>

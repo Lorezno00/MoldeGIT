@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 346.04">
+  <defs>
+    <style>
+      .cls-1, .cls-2, .cls-3 {
+        fill: none;
+      }
+
+      .cls-4 {
+        font-family: Inter-Regular, Inter;
+        font-size: 10.22px;
+        letter-spacing: .04em;
+      }
+
+      .cls-2, .cls-3 {
+        stroke: #000;
+        stroke-miterlimit: 10;
+      }
+
+      .cls-3 {
+        stroke-width: 1.25px;
+      }
+    </style>
+  </defs>
+  <g id="Livello_4" data-name="Livello 4">
+    <g>
+      <polygon class="cls-2" points="13.62 168.89 13.62 185.22 18.02 189.62 34.56 189.84 34.56 173.5 29.95 168.89 13.62 168.89"/>
+      <polyline class="cls-2" points="13.62 185.22 29.95 185.22 29.95 168.89"/>
+      <line class="cls-2" x1="34.56" y1="189.84" x2="29.95" y2="185.22"/>
+    </g>
+    <text class="cls-4" transform="translate(2.65 340.32)"><tspan x="0" y="0">112pt.</tspan></text>
+    <line class="cls-2" x1="33.35" y1="345.54" x2="2.83" y2="345.54"/>
+    <line class="cls-2" x1="18" y1="189.84" x2="18" y2="329.64"/>
+    <line class="cls-2" x1="18" y1="168.9" x2="18" y2="35.24"/>
+    <line class="cls-2" x1="26" y1="36" x2="34.48" y2="36"/>
+    <line class="cls-2" x1="26" y1="329.64" x2="34.48" y2="329.64"/>
+    <line class="cls-2" x1="26" y1="249.27" x2="34.48" y2="249.27"/>
+    <line class="cls-2" x1="26" y1="109.47" x2="34.48" y2="109.47"/>
+    <g>
+      <rect class="cls-1" width="36" height="36"/>
+      <path d="M6.1,25.83l4.88-4.88.84.83-3.46,3.45h19.29l-3.46-3.45.84-.83,4.88,4.88-4.88,4.88-.84-.83,3.46-3.45H8.36l3.46,3.45-.84.83L6.1,25.83Z"/>
+      <rect class="cls-3" x="10.04" y="7.19" width="15.92" height="9.98"/>
+    </g>
+  </g>
+</svg>

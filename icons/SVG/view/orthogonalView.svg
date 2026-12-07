@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <defs>
+    <style>
+      .cls-1, .cls-2 {
+        fill: none;
+      }
+
+      .cls-2 {
+        stroke: #000;
+        stroke-miterlimit: 10;
+        stroke-width: 1.25px;
+      }
+    </style>
+  </defs>
+  <g id="ORTO">
+    <g>
+      <rect class="cls-1" width="36" height="36"/>
+      <g>
+        <rect class="cls-2" x="6.23" y="6.23" width="7.85" height="7.85"/>
+        <rect class="cls-2" x="14.08" y="6.23" width="7.85" height="7.85"/>
+        <rect class="cls-2" x="21.92" y="6.23" width="7.85" height="7.85"/>
+        <rect class="cls-2" x="6.23" y="14.08" width="7.85" height="7.85"/>
+        <rect class="cls-2" x="14.08" y="14.08" width="7.85" height="7.85"/>
+        <rect class="cls-2" x="21.92" y="14.08" width="7.85" height="7.85"/>
+        <rect class="cls-2" x="6.23" y="21.92" width="7.85" height="7.85"/>
+        <rect class="cls-2" x="14.08" y="21.92" width="7.85" height="7.85"/>
+        <rect class="cls-2" x="21.92" y="21.92" width="7.85" height="7.85"/>
+      </g>
+    </g>
+  </g>
+</svg>
