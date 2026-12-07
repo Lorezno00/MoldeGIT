@@ -33,29 +33,13 @@ body {
 }
 
 /* ==========================================================================
-   SYNCHRONIZED ASPECT & BACKGROUND THEMES (UI Mirrors 3D Block Style)
+   DECK & BACKGROUND THEMES
    ========================================================================== */
 body.aspect-outline {
   --face-front: #ffffff;
   --face-right: #ffffff;
   --face-bottom: #ffffff;
   --face-pressed: #f2f2f2;
-  --well-bg: #ffffff;
-}
-
-body.aspect-grayscale {
-  --face-front: #ffffff;
-  --face-right: #b5b5b5;
-  --face-bottom: #525252;
-  --face-pressed: #e0e0e0;
-  --well-bg: #ededed;
-}
-
-body.aspect-bw {
-  --face-front: #ffffff;
-  --face-right: #111111;
-  --face-bottom: #111111;
-  --face-pressed: #111111;
   --well-bg: #ffffff;
 }
 
@@ -70,22 +54,6 @@ body.bg-black.aspect-outline {
   --face-right: #0a0a0a;
   --face-bottom: #0a0a0a;
   --face-pressed: #1a1a1a;
-  --well-bg: #0a0a0a;
-}
-
-body.bg-black.aspect-grayscale {
-  --face-front: #181818;
-  --face-right: #5c5c5c;
-  --face-bottom: #b8b8b8;
-  --face-pressed: #2b2b2b;
-  --well-bg: #141414;
-}
-
-body.bg-black.aspect-bw {
-  --face-front: #0a0a0a;
-  --face-right: #f2f2f2;
-  --face-bottom: #f2f2f2;
-  --face-pressed: #f2f2f2;
   --well-bg: #0a0a0a;
 }
 
@@ -148,12 +116,18 @@ body.bg-black.aspect-bw {
   top: 12px;
   left: 16px;
   right: 16px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 12px;
   pointer-events: none;
-  z-index: 10;
+  z-index: 15;
+}
+
+.stage-top-left {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
 }
 
 .brand-pill {
@@ -162,72 +136,131 @@ body.bg-black.aspect-bw {
   gap: 8px;
 }
 
-.badge {
-  display: inline-block;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--ink);
-  border: var(--stroke) solid var(--ink);
-  background: var(--face-front);
-  padding: 3px 7px;
-}
-
 .brand-title {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--ink);
   letter-spacing: -0.01em;
+}
+
+.stage-top-center {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
 }
 
 .stage-top-right {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
   pointer-events: auto;
 }
 
-.scope-badge {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 3px 7px;
-  border: var(--stroke) solid var(--ink);
-  background: var(--face-front);
-  color: var(--ink);
+/* About Trigger & OTF-Style Dropdown */
+.about-wrapper {
+  position: relative;
+  display: inline-block;
 }
 
-.scope-badge.is-local {
-  border-color: var(--accent-orange);
-  color: var(--accent-orange);
+.about-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 176px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--well-bg);
+  display: flex;
+  flex-direction: column;
+  z-index: 30;
+}
+
+.about-dropdown.hidden {
+  display: none;
+}
+
+.about-drawers-list {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.about-drawer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 29px;
+  padding: 0 10px 0 11px;
+  background: var(--face-front);
+  border-bottom: var(--stroke) solid var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.about-drawer-item:hover {
+  background: var(--face-pressed);
+}
+
+.about-drawer-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about-drawer-arrow {
+  font-size: 10.5px;
+  line-height: 1;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+
+.about-drawer-item:hover .about-drawer-arrow {
+  opacity: 1;
+}
+
+.about-dropdown .well-cavity {
+  min-height: 16px;
 }
 
 .stage-hud {
-  font-size: 10px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  position: absolute;
+  bottom: 10px;
+  right: 16px;
+  font-size: 10.5px;
   color: var(--ink);
-  opacity: 0.65;
-  letter-spacing: 0.03em;
-  margin-left: 4px;
+  opacity: 0.52;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  text-align: right;
+  z-index: 10;
 }
 
-/* Default 3D Cube Buttons for Auxiliary Top-Bar Commands */
+/* Default 3D Cube Buttons & Scope Badge (Identical Construction to Big Export Button) */
 .cube-btn {
   position: relative;
+  display: inline-block;
   appearance: none;
   background: transparent;
   border: none;
-  padding: 0 3px 3px 0;
+  padding: 0 var(--extrude) var(--extrude) 0;
   cursor: pointer;
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink);
+  line-height: 1;
+}
+
+.cube-btn.is-static {
+  cursor: default;
 }
 
 .cube-btn.hidden {
@@ -236,57 +269,70 @@ body.bg-black.aspect-bw {
 
 .cube-btn-face {
   position: relative;
-  display: inline-block;
+  display: block;
   padding: 4px 8px;
   background: var(--face-front);
   border: var(--stroke) solid var(--ink);
-  transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease;
-  z-index: 2;
+  transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  z-index: 3;
 }
 
-.cube-btn::before {
-  content: "";
+.cube-btn-right {
   position: absolute;
-  top: 2px;
+  top: 0;
   right: 0;
-  width: 3px;
-  bottom: 1px;
+  width: var(--extrude);
+  height: calc(100% - var(--extrude));
   background: var(--face-right);
   border-top: var(--stroke) solid var(--ink);
   border-right: var(--stroke) solid var(--ink);
   border-bottom: var(--stroke) solid var(--ink);
   transform: skewY(45deg);
   transform-origin: top left;
+  z-index: 2;
+  transition: opacity 0.08s ease, border-color 0.12s ease;
 }
 
-.cube-btn::after {
-  content: "";
+.cube-btn-bottom {
   position: absolute;
-  left: 2px;
   bottom: 0;
-  height: 3px;
-  right: 1px;
+  left: 0;
+  width: calc(100% - var(--extrude));
+  height: var(--extrude);
   background: var(--face-bottom);
   border-left: var(--stroke) solid var(--ink);
-  border-bottom: var(--stroke) solid var(--ink);
   border-right: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
   transform: skewX(45deg);
   transform-origin: top left;
+  z-index: 2;
+  transition: opacity 0.08s ease, border-color 0.12s ease;
 }
 
-.cube-btn:active .cube-btn-face,
+.cube-btn:not(.is-static):active .cube-btn-face,
 .cube-btn.active .cube-btn-face {
-  transform: translate(3px, 3px);
+  transform: translate(var(--extrude), var(--extrude));
   background: var(--face-pressed);
 }
 
-body.aspect-bw .cube-btn.active .cube-btn-face {
-  color: var(--paper);
+.cube-btn:not(.is-static):active .cube-btn-right,
+.cube-btn:not(.is-static):active .cube-btn-bottom,
+.cube-btn.active .cube-btn-right,
+.cube-btn.active .cube-btn-bottom {
+  opacity: 0;
 }
 
-.cube-btn.accent .cube-btn-face {
+.cube-btn.accent .cube-btn-face,
+.cube-btn-face.is-local {
   border-color: var(--accent-orange);
   color: var(--accent-orange);
+}
+
+.cube-btn.accent .cube-btn-right,
+.cube-btn.accent .cube-btn-bottom,
+.cube-btn:has(.cube-btn-face.is-local) .cube-btn-right,
+.cube-btn:has(.cube-btn-face.is-local) .cube-btn-bottom {
+  border-color: var(--accent-orange);
 }
 
 .empty-canvas-hint {
@@ -314,6 +360,7 @@ body.aspect-bw .cube-btn.active .cube-btn-face {
   color: var(--ink);
   opacity: 0.52;
   pointer-events: none;
+  z-index: 10;
 }
 
 /* ==========================================================================
@@ -388,7 +435,7 @@ body.aspect-bw .cube-btn.active .cube-btn-face {
 
 .deck-label {
   font-size: 10.5px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.03em;
   color: var(--ink);
   white-space: nowrap;
@@ -473,7 +520,6 @@ body.bg-black .deck-icon {
   width: 176px;
 }
 
-/* Allinea "DROP YOUR OTF" al filo sinistro della box e mette la freccia ↓ subito accanto */
 .deck-header-fonts {
   justify-content: flex-start;
   gap: 6px;
@@ -545,10 +591,6 @@ body.bg-black .deck-icon {
   background: var(--face-pressed);
 }
 
-body.aspect-bw .font-drawer-3d.active .drawer-face {
-  color: var(--paper);
-}
-
 .drawer-glyph {
   font-family: "Inter", sans-serif;
   font-weight: 400;
@@ -595,7 +637,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   pointer-events: none;
 }
 
-/* Spigolo diagonale a 45° nell'angolo in alto a sinistra della cavità (da 0,0 a 6px,6px) */
 .well-cavity::before {
   content: "";
   position: absolute;
@@ -637,20 +678,19 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 .well-recess-corner {
   display: none;
 }
+
 /* ==========================================================================
-   SECTION 2: TYPE (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d)
+   SECTION 2: TYPOGRAPHY (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d)
    ========================================================================== */
 .deck-col-type {
   width: auto;
 }
 
-/* Allinea il margine sinistro di "TYPE" all'inizio del binario (36px slot + 10px margin-right + 2px gap = 48px) */
 .deck-col-type .deck-header-row {
   padding-left: 52px;
   justify-content: flex-start;
 }
 
-/* Margine superiore uguale a BLOCK (6px sopra il binario superiore) */
 .h-sliders-stack {
   display: flex;
   flex-direction: column;
@@ -676,7 +716,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   margin-left: 8px;
 }
 
-/* Centro orizzontale della box valore (18px / 2 = 9px) allineato al binario, con 16px totali di luce dal binario */
 .h-val-slot {
   position: relative;
   width: 36px;
@@ -689,7 +728,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   margin-right: 14px;
 }
 
-/* Lunghezza binari orizzontali (--track-len) */
 .h-cube-track {
   position: relative;
   flex: 0 0 var(--track-len);
@@ -699,7 +737,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   touch-action: none;
 }
 
-/* L'ultimo slider orizzontale chiude esattamente sulla punta inferiore dei suoi trattini (12.5px + 6px = 18.5px) */
 .h-slider-item:last-child .h-slider-main,
 .h-slider-item:last-child .h-cube-track {
   height: 18.5px;
@@ -746,7 +783,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   z-index: 4;
 }
 
-/* Valore numerico Inter Regular nero con lineetta animata dal centro */
 .tiny-val {
   position: relative;
   display: inline-block;
@@ -776,13 +812,11 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   pointer-events: none;
 }
 
-/* La lineetta rimane nella stessa identica posizione sia in hover sia mentre digiti */
 .tiny-val:hover::after,
 .tiny-val:has(input)::after {
   transform: scaleX(1);
 }
 
-/* Input attivo senza bordo proprio (usa la stessa identica lineetta dello span) */
 .slider-val-input {
   display: inline-block;
   width: auto;
@@ -803,19 +837,17 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 }
 
 /* ==========================================================================
-   SECTION 3: BLOCK (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d)
+   SECTION 3: GEOMETRY (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d)
    ========================================================================== */
 .deck-col-block {
   width: auto;
 }
 
-/* Allinea il margine sinistro di "BLOCK" all'asse centrale del filo del primo slider (12.5px) */
 .deck-col-block .deck-header-row {
   padding-left: 12.5px;
   justify-content: flex-start;
 }
 
-/* Stesso margine superiore di TYPE (6px) e chiusura a filo sul bordo inferiore comune */
 .v-sliders-row {
   flex: 1 1 auto;
   min-height: 0;
@@ -826,7 +858,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   padding-top: 6px;
 }
 
-/* Spazio di sicurezza sopra e sotto (12px) per evitare che il cubetto (sporgenza 11px su / 7px giù) copra icona o valore */
 .v-slider-item {
   display: flex;
   flex-direction: column;
@@ -836,13 +867,11 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   gap: 12px;
 }
 
-/* Centro icona (19px - 6.5px = 12.5px) allineato all'asse centrale del filo */
 .v-top-icon {
   flex-shrink: 0;
   transform: translateX(-6.5px);
 }
 
-/* Il binario verticale si allunga dinamicamente per riempire tutta l'altezza della plancia */
 .v-cube-track {
   position: relative;
   flex: 1 1 auto;
@@ -863,7 +892,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   z-index: 1;
 }
 
-/* 5 righette orizzontali identiche a TYPE (distanza 7.5px dal filo + lunghezza 6px = 17.5px, coperte dal cubetto 3D) */
 .v-track-ticks {
   position: absolute;
   top: 0;
@@ -895,7 +923,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   z-index: 4;
 }
 
-/* La base della lineetta sotto il valore di BLOCK tocca esattamente il bordo inferiore comune */
 .v-val-slot {
   position: relative;
   width: 100%;
@@ -910,6 +937,7 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 .v-val-slot .slider-val-input {
   text-align: center;
 }
+
 /* ==========================================================================
    SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Dial)
    ========================================================================== */
@@ -926,7 +954,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   gap: 14px;
 }
 
-/* 4a: Elevator Switch (Cursore piatto + profondità inferiore che scorre su e giù) */
 .elevator-col {
   display: flex;
   flex-direction: column;
@@ -974,7 +1001,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   z-index: 2;
 }
 
-/* Faccia inferiore di profondità del cursore (4px): scorre solidale sotto il blocchetto */
 .elev-car-bottom {
   position: absolute;
   top: 100%;
@@ -1009,7 +1035,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   opacity: 0;
 }
 
-/* Cavità fissa dietro l'ascensore (identica a .well-cavity della Sezione 1, con smusso da 4px) */
 .elevator-cavity {
   position: absolute;
   inset: 0;
@@ -1055,7 +1080,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   pointer-events: none;
 }
 
-/* 4b: Hinged 3D Brick Rotary Dial */
 .rotary-col {
   display: flex;
   flex-direction: column;
@@ -1112,7 +1136,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   pointer-events: none;
 }
 
-/* Side-hinged brick pivot */
 .hinged-brick-pivot {
   position: relative;
   width: 22px;
@@ -1171,7 +1194,6 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   transition: height 0.2s ease, opacity 0.2s ease;
 }
 
-/* Flattened state when View Switch 4a is in Perspective */
 .rotary-dial.is-flattened {
   cursor: not-allowed;
   opacity: 0.45;
@@ -1191,8 +1213,9 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
   background: transparent;
   border-style: dashed;
 }
+
 /* ==========================================================================
-   SECTION 5: ASPECT (Latching 3D Buttons 5a, 5b, 5c)
+   SECTION 5: APPEARANCE (Latching 3D Buttons 5a, 5b, 5c)
    ========================================================================== */
 .deck-col-aspect {
   width: 78px;
@@ -1342,13 +1365,9 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 
 .format-ext {
   font-size: 9px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.03em;
   color: var(--ink);
-}
-
-.format-latch.active .format-ext {
-  font-weight: 700;
 }
 
 /* ==========================================================================
@@ -1357,11 +1376,11 @@ body.aspect-bw .font-drawer-3d.active .drawer-face {
 button,
 input,
 textarea,
-.badge,
 .brand-title,
-.scope-badge,
 .stage-hud,
+.nav-hint,
 .cube-btn,
+.about-drawer-item,
 .deck-label,
 .deck-arrow,
 .drawer-glyph,
@@ -1369,8 +1388,7 @@ textarea,
 .drawer-close,
 .tiny-val,
 .slider-val-input,
-.format-ext,
-.format-latch.active .format-ext {
+.format-ext {
   font-family: "Inter", sans-serif;
   font-weight: 400;
 }

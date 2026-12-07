@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Negative Space Type Tool</title>
+  <title>MOLD.ER — 3D Negative Space Type Tool</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet" />
@@ -24,36 +24,100 @@
         class="hidden-text-input"
         spellcheck="false"
         aria-label="Type text directly on canvas"
-      >THE QUICK BROWN FOX
-JUMPS OVER THE LAZY DOG</textarea>
+      >MOLD.ER</textarea>
 
       <div class="stage-top-bar">
-        <div class="brand-pill">
-          <span class="badge">NEGATIVE SPACE ENGINE</span>
-          <span class="brand-title">3D Type Tool</span>
+        <!-- Left: Brand Title -->
+        <div class="stage-top-left">
+          <div class="brand-pill">
+            <span class="brand-title">MOLD.ER</span>
+          </div>
         </div>
 
-        <div class="stage-top-right">
-          <span class="scope-badge" id="paramScopeBadge">GLOBAL</span>
+        <!-- Center: Action Cube Buttons -->
+        <div class="stage-top-center">
+          <div class="cube-btn is-static" id="paramScopeBadgeWrapper">
+            <span class="cube-btn-face" id="paramScopeBadge">GLOBAL</span>
+            <span class="cube-btn-right"></span>
+            <span class="cube-btn-bottom"></span>
+          </div>
+
           <button type="button" class="cube-btn accent hidden" id="btnClearSelection" title="Deselect (Esc)">
             <span class="cube-btn-face">Deselect (Esc)</span>
+            <span class="cube-btn-right"></span>
+            <span class="cube-btn-bottom"></span>
           </button>
+
           <button type="button" class="cube-btn" id="btnToggleTyping" title="Type directly on canvas">
             <span class="cube-btn-face">Type Text</span>
+            <span class="cube-btn-right"></span>
+            <span class="cube-btn-bottom"></span>
           </button>
-          <button type="button" class="cube-btn" id="btnCycleUiStyle" title="Cicla stile plancia (1 → 2 → 3)">
-            <span class="cube-btn-face" id="uiStyleBtnLabel">UI: 1</span>
-          </button>
+
           <button type="button" class="cube-btn" id="btnToggleBg" title="Toggle White / Black Background">
             <span class="cube-btn-face" id="bgBtnLabel">BG: White</span>
+            <span class="cube-btn-right"></span>
+            <span class="cube-btn-bottom"></span>
           </button>
+
           <button type="button" class="cube-btn" id="btnResetView" title="Reset Camera View">
             <span class="cube-btn-face">Reset View</span>
+            <span class="cube-btn-right"></span>
+            <span class="cube-btn-bottom"></span>
           </button>
+
           <button type="button" class="cube-btn" id="btnResetParams" title="Reset Parameters">
             <span class="cube-btn-face">Reset Values</span>
+            <span class="cube-btn-right"></span>
+            <span class="cube-btn-bottom"></span>
           </button>
-          <div class="stage-hud" id="stageHud"></div>
+        </div>
+
+        <!-- Right: About Trigger & OTF-Style Dropdown -->
+        <div class="stage-top-right">
+          <div class="about-wrapper" id="aboutWrapper">
+            <button type="button" class="cube-btn" id="btnAbout" aria-expanded="false" aria-controls="aboutDropdown" title="Authors & Credits">
+              <span class="cube-btn-face">ABOUT</span>
+              <span class="cube-btn-right"></span>
+              <span class="cube-btn-bottom"></span>
+            </button>
+
+            <div class="about-dropdown hidden" id="aboutDropdown" role="region" aria-label="Authors">
+              <div class="about-drawers-list">
+                <a
+                  class="about-drawer-item"
+                  href="https://www.instagram.com/lorenzolivorsi_/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span class="about-drawer-name">Lorenzo Livorsi</span>
+                  <span class="about-drawer-arrow" aria-hidden="true">↗</span>
+                </a>
+                <a
+                  class="about-drawer-item"
+                  href="https://www.instagram.com/lorenzo.nepii/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span class="about-drawer-name">Lorenzo Nepi</span>
+                  <span class="about-drawer-arrow" aria-hidden="true">↗</span>
+                </a>
+                <a
+                  class="about-drawer-item"
+                  href="https://www.instagram.com/novello_matteo/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span class="about-drawer-name">Matteo Novello</span>
+                  <span class="about-drawer-arrow" aria-hidden="true">↗</span>
+                </a>
+              </div>
+              <div class="well-cavity" aria-hidden="true">
+                <div class="well-recess-top"></div>
+                <div class="well-recess-left"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -64,6 +128,8 @@ JUMPS OVER THE LAZY DOG</textarea>
       <div class="nav-hint" id="navHint">
         Click block to select · Double-click piece to isolate · Double-click empty space to type
       </div>
+
+      <div class="stage-hud" id="stageHud"></div>
     </main>
 
     <!-- Bottom Resizable 3D Architectural Deck (Plancia) -->
@@ -91,10 +157,10 @@ JUMPS OVER THE LAZY DOG</textarea>
           </div>
         </section>
 
-        <!-- SECTION 2: TYPE (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d) -->
-        <section class="deck-col deck-col-type" aria-label="Type Parameters">
+        <!-- SECTION 2: TYPOGRAPHY (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d) -->
+        <section class="deck-col deck-col-type" aria-label="Typography Parameters">
           <div class="deck-header-row">
-            <span class="deck-label">TYPE</span>
+            <span class="deck-label">TYPOGRAPHY</span>
           </div>
 
           <div class="h-sliders-stack">
@@ -176,10 +242,10 @@ JUMPS OVER THE LAZY DOG</textarea>
           </div>
         </section>
 
-        <!-- SECTION 3: BLOCK (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d) -->
-        <section class="deck-col deck-col-block" aria-label="Block Parameters">
+        <!-- SECTION 3: GEOMETRY (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d) -->
+        <section class="deck-col deck-col-block" aria-label="Geometry Parameters">
           <div class="deck-header-row">
-            <span class="deck-label">BLOCK</span>
+            <span class="deck-label">GEOMETRY</span>
           </div>
 
           <div class="v-sliders-row">
@@ -266,7 +332,7 @@ JUMPS OVER THE LAZY DOG</textarea>
                 <img class="deck-icon" src="./icons/SVG/view/orthogonalView.svg" alt="Orthogonal View" />
               </button>
 
-          <div class="elevator-shaft" id="elevatorSwitch" role="switch" aria-checked="true" tabindex="0" title="Switch Orthogonal / Perspective">
+              <div class="elevator-shaft" id="elevatorSwitch" role="switch" aria-checked="true" tabindex="0" title="Switch Orthogonal / Perspective">
                 <div class="elevator-cavity" aria-hidden="true">
                   <div class="elev-recess-top"></div>
                   <div class="elev-recess-left"></div>
@@ -312,10 +378,10 @@ JUMPS OVER THE LAZY DOG</textarea>
           </div>
         </section>
 
-        <!-- SECTION 5: ASPECT (5a Grayscale, 5b Outline, 5c BN Assoluto Latching Buttons — Text Only) -->
-        <section class="deck-col deck-col-aspect" aria-label="Aspect Mode">
+        <!-- SECTION 5: APPEARANCE (5a Grayscale, 5b Outline, 5c BN Assoluto Latching Buttons — Text Only) -->
+        <section class="deck-col deck-col-aspect" aria-label="Appearance Mode">
           <div class="deck-header-row">
-            <span class="deck-label">ASPECT</span>
+            <span class="deck-label">APPEARANCE</span>
           </div>
 
           <div class="aspect-stack" id="aspectControls">

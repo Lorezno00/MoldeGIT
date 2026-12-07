@@ -1,6 +1,6 @@
 /**
  * ==========================================================================
- * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 1/2)
+ * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI
  * ==========================================================================
  */
 
@@ -55,13 +55,10 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
 
-const UI_STYLES_SEQUENCE = ['outline', 'grayscale', 'bw'];
-
 const DEFAULT_STATE = {
-  text: 'THE QUICK BROWN FOX\nJUMPS OVER THE LAZY DOG',
+  text: 'MOLD.ER',
   viewMode: 'orthogonal', // 'orthogonal' | 'perspective'
   colorMode: 'flat',      // 'flat' (Outline) | 'grayscale' | 'bw' (Solo testo 3D)
-  uiStyle: 'outline',     // 'outline' | 'grayscale' | 'bw' (Solo plancia UI)
   bgMode: 'white',        // 'white' | 'black'
   exportFormat: 'png',    // 'png' | 'pdf' | 'svg' | 'obj' | 'jpg'
   blockWidth: 112,        // pt
@@ -383,12 +380,14 @@ const exportFormatButtons = document.querySelectorAll('#exportFormatControls .fo
 const paramScopeBadgeEl = document.getElementById('paramScopeBadge');
 const btnClearSelectionEl = document.getElementById('btnClearSelection');
 const btnToggleTypingEl = document.getElementById('btnToggleTyping');
-const btnCycleUiStyleEl = document.getElementById('btnCycleUiStyle');
-const uiStyleBtnLabelEl = document.getElementById('uiStyleBtnLabel');
 const btnToggleBgEl = document.getElementById('btnToggleBg');
 const bgBtnLabelEl = document.getElementById('bgBtnLabel');
 const btnResetViewEl = document.getElementById('btnResetView');
 const btnResetParamsEl = document.getElementById('btnResetParams');
+
+const aboutWrapperEl = document.getElementById('aboutWrapper');
+const btnAboutEl = document.getElementById('btnAbout');
+const aboutDropdownEl = document.getElementById('aboutDropdown');
 
 // ==========================================================================
 // THREE.JS SCENE & UNIFORM LINE SHADERS
@@ -528,23 +527,6 @@ function applyCanvasTheme() {
   if (bgBtnLabelEl) {
     bgBtnLabelEl.textContent = isBlack ? 'BG: Black' : 'BG: White';
   }
-}
-
-function applyDeckUiStyle() {
-  document.body.classList.remove('aspect-outline', 'aspect-grayscale', 'aspect-bw');
-  document.body.classList.add(`aspect-${state.uiStyle}`);
-
-  if (uiStyleBtnLabelEl) {
-    const idx = UI_STYLES_SEQUENCE.indexOf(state.uiStyle) + 1;
-    uiStyleBtnLabelEl.textContent = `UI: ${idx}`;
-  }
-}
-
-function cycleDeckUiStyle() {
-  const currentIdx = UI_STYLES_SEQUENCE.indexOf(state.uiStyle);
-  const nextIdx = (currentIdx + 1) % UI_STYLES_SEQUENCE.length;
-  state.uiStyle = UI_STYLES_SEQUENCE[nextIdx];
-  applyDeckUiStyle();
 }
 
 function updateSelectionMaterials() {
@@ -1820,12 +1802,11 @@ function coalesceLineProfiles(profiles, spacingPt) {
   }
 
   return mergedList;
-}/**
- * ==========================================================================
- * 3D NEGATIVE SPACE TYPE TOOL — ENGINE & ARCHITECTURAL 3D UI (PARTE 2/2)
- * ==========================================================================
- */
+}
 
+// ==========================================================================
+// 3D EXTRUSION, TAPER, TWIST & DYNAMIC SILHOUETTE EDGES
+// ==========================================================================
 function evalTransformedPoint(x, y, t, cx, cy, depthPx, frontScale, backScale, twistRad, scaleX = 1) {
   const scale = frontScale + (backScale - frontScale) * t;
   const angle = twistRad * t;
@@ -2866,17 +2847,17 @@ function renderScene() {
     }
 
     const selLabel = getSelectionSummaryLabel();
-    const selInfo = selLabel ? `  |  SEL ${selLabel}` : '';
-    const twistInfo = activeTw !== 0 ? `  |  TWIST ${activeTw}°` : '';
-    const taperInfo = activeTp !== 0 ? `  |  TAPER ${formatTaperValue(activeTp)}` : '';
-    const dirInfo = state.viewMode === 'orthogonal' ? `  |  DIR ${state.direction}°` : '';
+    const selInfo = selLabel ? `  ·  SEL ${selLabel}` : '';
+    const twistInfo = activeTw !== 0 ? `  ·  TWIST ${activeTw}°` : '';
+    const taperInfo = activeTp !== 0 ? `  ·  TAPER ${formatTaperValue(activeTp)}` : '';
+    const dirInfo = state.viewMode === 'orthogonal' ? `  ·  DIR ${state.direction}°` : '';
     const aspectInfo =
       state.colorMode === 'bw'
-        ? '  |  B&W'
+        ? '  ·  B&W'
         : state.colorMode === 'grayscale'
-        ? '  |  GRAYSCALE'
-        : '  |  OUTLINE';
-    hudEl.textContent = `${fontName}  |  ${modeLabel}${selInfo}  |  W ${formatPt(activeW)}  |  D ${formatPt(activeD)}${twistInfo}${taperInfo}${dirInfo}${aspectInfo}`;
+        ? '  ·  GRAYSCALE'
+        : '  ·  OUTLINE';
+    hudEl.textContent = `${fontName}  ·  ${modeLabel}${selInfo}  ·  W ${formatPt(activeW)}  ·  D ${formatPt(activeD)}${twistInfo}${taperInfo}${dirInfo}${aspectInfo}`;
   }
 }
 
@@ -2909,7 +2890,6 @@ const DEPTH_VERTEX_SHADER = `
 const DEPTH_FRAGMENT_SHADER = `
   varying float vClipZ;
   void main() {
-    // Mappa vClipZ [-1..1] in [0..1] con 24 bit di precisione RGB
     float d = clamp(vClipZ * 0.5 + 0.5, 0.0, 1.0);
     vec3 enc = fract(vec3(1.0, 255.0, 65025.0) * d);
     enc -= enc.yzx * vec3(1.0 / 255.0, 1.0 / 255.0, 0.0);
@@ -2932,7 +2912,6 @@ function decodePackedDepth24(r, g, b) {
   return (r / 255.0) + (g / 65025.0) + (b / 16581375.0);
 }
 
-// Filtra i segmenti vettoriali interrogando direttamente lo Z-buffer GPU 24-bit ad alta risoluzione
 function collectProjected2DExportData() {
   const width = stageEl.clientWidth || 1000;
   const height = stageEl.clientHeight || 700;
@@ -3007,7 +2986,6 @@ function collectProjected2DExportData() {
     ];
   };
 
-  // Campiona il buffer Z della GPU su un intorno 3x3 per tollerare gli spigoli e le curve
   const isPointVisibleInGpuZ = (sx, sy, ndcDepth01) => {
     const px = Math.round(sx * depthScale);
     const py = Math.round((height - sy) * depthScale);
@@ -3026,10 +3004,7 @@ function collectProjected2DExportData() {
       }
     }
 
-    // Se nessuna superficie solida copre il pixel (minNearbyDepth ~ 1.0), è sicuramente visibile
     if (minNearbyDepth > 0.999) return true;
-
-    // Confronto diretto con la tolleranza del polygonOffset usato dalla GPU
     return ndcDepth01 <= minNearbyDepth + 0.0022;
   };
 
@@ -3380,7 +3355,7 @@ function buildVectorPDFBlob() {
 
 function buildWavefrontOBJBlob() {
   rootGroup.updateMatrixWorld(true);
-  const lines = ['# 3D Negative Space Type Tool — OBJ Export'];
+  const lines = ['# MOLD.ER — 3D Negative Space Type Tool OBJ Export'];
   let vertexOffset = 1;
   const vTmp = new THREE.Vector3();
   let pieceCount = 0;
@@ -3489,18 +3464,18 @@ function executeExport() {
   const fmt = state.exportFormat;
 
   if (fmt === 'png') {
-    triggerDownload(renderHighResRasterDataUrl('png'), `typo-negative-${slug}.png`);
+    triggerDownload(renderHighResRasterDataUrl('png'), `molder-${slug}.png`);
   } else if (fmt === 'jpg') {
-    triggerDownload(renderHighResRasterDataUrl('jpg'), `typo-negative-${slug}.jpg`);
+    triggerDownload(renderHighResRasterDataUrl('jpg'), `molder-${slug}.jpg`);
   } else if (fmt === 'svg') {
     const svgStr = buildVectorSVGString();
-    triggerDownload(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), `typo-negative-${slug}.svg`);
+    triggerDownload(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), `molder-${slug}.svg`);
   } else if (fmt === 'pdf') {
     const pdfBlob = buildVectorPDFBlob();
-    triggerDownload(pdfBlob, `typo-negative-${slug}.pdf`);
+    triggerDownload(pdfBlob, `molder-${slug}.pdf`);
   } else if (fmt === 'obj') {
     const objBlob = buildWavefrontOBJBlob();
-    triggerDownload(objBlob, `typo-negative-${slug}.obj`);
+    triggerDownload(objBlob, `molder-${slug}.obj`);
   }
 
   selection.mode = prevMode;
@@ -3627,6 +3602,10 @@ function initDirectCanvasTyping() {
     if (active && active !== document.body && active !== stageEl) return;
 
     if (e.key === 'Escape') {
+      if (aboutDropdownEl && !aboutDropdownEl.classList.contains('hidden')) {
+        closeAboutDropdown();
+        return;
+      }
       if (hasActiveSelection()) clearSelection(true);
       return;
     }
@@ -3654,6 +3633,7 @@ function initStageNavigation() {
 
   stageEl.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.stage-top-bar')) return;
+    closeAboutDropdown();
     isPointerDown = true;
     pointerButton = e.button;
     downX = e.clientX;
@@ -3776,9 +3756,8 @@ function makeInlineEditableValue(valEl, spec) {
     input.className = 'slider-val-input';
     input.value = String(Number(currentVal.toFixed(2)));
 
-    // Ridimensiona dinamicamente l'input in base ai caratteri presenti (hug)
     const syncInputWidth = () => {
-    input.style.width = `${Math.max(1, input.value.length)}ch`;
+      input.style.width = `${Math.max(1, input.value.length)}ch`;
     };
     syncInputWidth();
     input.addEventListener('input', syncInputWidth);
@@ -3952,6 +3931,43 @@ function initInlineNumericEditors() {
 }
 
 // ==========================================================================
+// ABOUT DROPDOWN CONTROLS
+// ==========================================================================
+function closeAboutDropdown() {
+  if (!aboutDropdownEl || !btnAboutEl) return;
+  aboutDropdownEl.classList.add('hidden');
+  btnAboutEl.classList.remove('active');
+  btnAboutEl.setAttribute('aria-expanded', 'false');
+}
+
+function toggleAboutDropdown() {
+  if (!aboutDropdownEl || !btnAboutEl) return;
+  const isClosed = aboutDropdownEl.classList.contains('hidden');
+  if (isClosed) {
+    aboutDropdownEl.classList.remove('hidden');
+    btnAboutEl.classList.add('active');
+    btnAboutEl.setAttribute('aria-expanded', 'true');
+  } else {
+    closeAboutDropdown();
+  }
+}
+
+function initAboutDropdown() {
+  if (!btnAboutEl || !aboutDropdownEl || !aboutWrapperEl) return;
+
+  btnAboutEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleAboutDropdown();
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!aboutWrapperEl.contains(e.target)) {
+      closeAboutDropdown();
+    }
+  });
+}
+
+// ==========================================================================
 // UI SYNCHRONIZATION & BOOTSTRAP
 // ==========================================================================
 function updateNavHintText() {
@@ -4074,9 +4090,9 @@ function initUI() {
   initCustom3DSliders();
   initDirectionRotaryKnob();
   initInlineNumericEditors();
+  initAboutDropdown();
   syncControlsUI();
   applyCanvasTheme();
-  applyDeckUiStyle();
 
   if (elevatorSwitchEl) {
     elevatorSwitchEl.addEventListener('click', () => {
@@ -4110,10 +4126,6 @@ function initUI() {
     });
   }
 
-  if (btnCycleUiStyleEl) {
-    btnCycleUiStyleEl.addEventListener('click', cycleDeckUiStyle);
-  }
-
   if (btnToggleBgEl) {
     btnToggleBgEl.addEventListener('click', () => {
       state.bgMode = state.bgMode === 'white' ? 'black' : 'white';
@@ -4136,16 +4148,13 @@ function initUI() {
         return;
       }
       const preservedText = state.text;
-      const preservedUiStyle = state.uiStyle;
       Object.assign(state, DEFAULT_STATE, {
-        text: preservedText,
-        uiStyle: preservedUiStyle
+        text: preservedText
       });
       blockOverrides.clear();
       pieceOverrides.clear();
       syncControlsUI();
       applyCanvasTheme();
-      applyDeckUiStyle();
       rebuildScene();
     });
   }
