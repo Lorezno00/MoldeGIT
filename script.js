@@ -14,6 +14,17 @@ const DEFAULT_FONT_ENTRY = {
 
 const fontDrawers = [];
 let activeFontId = null;
+let dynamicFontStyleEl = null;
+
+// ==========================================================================
+// LIGHT DIRECTION PRESETS (4 Diagonal Directions for High Contrast Mode)
+// ==========================================================================
+const LIGHT_DIRECTIONS = [
+  { id: 'tl', arrow: '↖', lx: -0.35, ly:  0.88, lz: 0.32, label: 'Top-Left' },
+  { id: 'tr', arrow: '↗', lx:  0.35, ly:  0.88, lz: 0.32, label: 'Top-Right' },
+  { id: 'br', arrow: '↘', lx:  0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Right' },
+  { id: 'bl', arrow: '↙', lx: -0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Left' }
+];
 
 // ==========================================================================
 // TYPOGRAPHIC POINTS (`pt`) CONVERSION & RANGES
@@ -58,8 +69,9 @@ function formatFileSize(bytes) {
 const DEFAULT_STATE = {
   text: 'MOLD.ER',
   viewMode: 'orthogonal', // 'orthogonal' | 'perspective'
-  colorMode: 'flat',      // 'flat' (Outline) | 'grayscale' | 'bw' (Solo testo 3D)
-  bgMode: 'white',        // 'white' | 'black'
+  colorMode: 'flat',      // 'flat' (Outline) | 'grayscale' | 'bw' (High Contrast)
+  lightDirIndex: 0,       // 0: ↖, 1: ↗, 2: ↘, 3: ↙
+  bgMode: 'white',        // 'white' (Positive) | 'black' (Negative)
   exportFormat: 'png',    // 'png' | 'pdf' | 'svg' | 'obj' | 'jpg'
   blockWidth: 112,        // pt
   depth: 64,              // pt
@@ -92,14 +104,45 @@ let pickableMeshes = [];
 const pieceInfoRegistry = new Map();
 const blockGroupLabelRegistry = new Map();
 
+function getActiveFontDrawer() {
+  return fontDrawers.find((d) => d.id === activeFontId) || null;
+}
+
 function getActiveFontObj() {
-  const found = fontDrawers.find((d) => d.id === activeFontId);
+  const found = getActiveFontDrawer();
   return found ? found.fontObj : null;
 }
 
 function getActiveFontName() {
-  const found = fontDrawers.find((d) => d.id === activeFontId);
+  const found = getActiveFontDrawer();
   return found ? found.name.replace(/\.[^/.]+$/, '') : 'No-Font';
+}
+
+function applyActiveFontToTextWell() {
+  if (!deckTextEditorEl) return;
+  const drawer = getActiveFontDrawer();
+  if (!drawer || !drawer.fontFaceFamily) {
+    deckTextEditorEl.style.fontFamily = '"Inter", sans-serif';
+    return;
+  }
+  deckTextEditorEl.style.fontFamily = `"${drawer.fontFaceFamily}", "Inter", sans-serif`;
+}
+
+function registerWebFontFace(fontId, fontUrlOrBlobUrl) {
+  if (!dynamicFontStyleEl) {
+    dynamicFontStyleEl = document.createElement('style');
+    dynamicFontStyleEl.id = 'molder-dynamic-fonts';
+    document.head.appendChild(dynamicFontStyleEl);
+  }
+  const familyName = `MolderUserFont_${fontId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+  dynamicFontStyleEl.textContent += `
+    @font-face {
+      font-family: "${familyName}";
+      src: url("${fontUrlOrBlobUrl}");
+      font-display: swap;
+    }
+  `;
+  return familyName;
 }
 
 function makePieceKey(charIdx, pieceIdx) {
@@ -345,6 +388,9 @@ const fontDropWellEl = document.getElementById('fontDropWell');
 const fontDrawersListEl = document.getElementById('fontDrawersList');
 const fontFileInputEl = document.getElementById('fontFileInput');
 
+const textDropWellEl = document.getElementById('textDropWell');
+const deckTextEditorEl = document.getElementById('deckTextEditor');
+
 const trackEls = {
   fontSize:     document.querySelector('.h-cube-track[data-param="fontSize"]'),
   blockSpacing: document.querySelector('.h-cube-track[data-param="blockSpacing"]'),
@@ -373,11 +419,13 @@ const directionDialEl = document.getElementById('directionDial');
 const hingedBrickPivotEl = document.getElementById('hingedBrickPivot');
 const valDirectionEl = document.getElementById('valDirection');
 
+const btnLightDirEl = document.getElementById('btnLightDir');
+const lightArrowGlyphEl = document.getElementById('lightArrowGlyph');
+
 const aspectButtons = document.querySelectorAll('#aspectControls .latch-row');
 const btnExportEl = document.getElementById('btnExport');
 const exportFormatButtons = document.querySelectorAll('#exportFormatControls .format-latch');
 
-const paramScopeBadgeEl = document.getElementById('paramScopeBadge');
 const btnClearSelectionEl = document.getElementById('btnClearSelection');
 const btnToggleTypingEl = document.getElementById('btnToggleTyping');
 const btnToggleBgEl = document.getElementById('btnToggleBg');
@@ -524,8 +572,11 @@ function applyCanvasTheme() {
   document.body.classList.toggle('bg-black', isBlack);
   document.body.classList.toggle('bg-white', !isBlack);
 
+  if (btnToggleBgEl) {
+    btnToggleBgEl.classList.toggle('active', isBlack);
+  }
   if (bgBtnLabelEl) {
-    bgBtnLabelEl.textContent = isBlack ? 'BG: Black' : 'BG: White';
+    bgBtnLabelEl.textContent = 'POS \\ NEG';
   }
 }
 
@@ -644,26 +695,32 @@ function loadFontFromUrl(url) {
 
 async function initDefaultFont() {
   let loadedObj = null;
+  let loadedUrl = null;
   try {
     loadedObj = await loadFontFromUrl(DEFAULT_FONT_ENTRY.localPath);
+    loadedUrl = DEFAULT_FONT_ENTRY.localPath;
   } catch (_) {
     try {
       loadedObj = await loadFontFromUrl(DEFAULT_FONT_ENTRY.fallbackUrl);
+      loadedUrl = DEFAULT_FONT_ENTRY.fallbackUrl;
     } catch (err) {
       console.error('Failed to load default font:', err);
     }
   }
 
   if (loadedObj) {
+    const fontFaceFamily = registerWebFontFace(DEFAULT_FONT_ENTRY.id, loadedUrl);
     fontDrawers.push({
       id: DEFAULT_FONT_ENTRY.id,
       name: DEFAULT_FONT_ENTRY.name,
       sizeLabel: DEFAULT_FONT_ENTRY.sizeLabel,
-      fontObj: loadedObj
+      fontObj: loadedObj,
+      fontFaceFamily
     });
     activeFontId = DEFAULT_FONT_ENTRY.id;
   }
   renderFontDrawers();
+  applyActiveFontToTextWell();
 }
 
 async function addUploadedFontFiles(fileList) {
@@ -675,11 +732,16 @@ async function addUploadedFontFiles(fileList) {
       const buffer = await file.arrayBuffer();
       const parsedFont = opentype.parse(buffer);
       const id = `font-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const blobUrl = URL.createObjectURL(file);
+      const fontFaceFamily = registerWebFontFace(id, blobUrl);
+
       fontDrawers.unshift({
         id,
         name: file.name,
         sizeLabel: formatFileSize(file.size),
-        fontObj: parsedFont
+        fontObj: parsedFont,
+        fontFaceFamily,
+        blobUrl
       });
       activeFontId = id;
     } catch (err) {
@@ -690,6 +752,7 @@ async function addUploadedFontFiles(fileList) {
   fontMetricsCache.clear();
   glyphBooleanCache.clear();
   renderFontDrawers();
+  applyActiveFontToTextWell();
   enforceBlockWidthConstraints();
   rebuildScene();
 }
@@ -698,6 +761,7 @@ function selectFontDrawer(id) {
   if (activeFontId === id) return;
   activeFontId = id;
   renderFontDrawers();
+  applyActiveFontToTextWell();
   enforceBlockWidthConstraints();
   rebuildScene();
 }
@@ -705,13 +769,17 @@ function selectFontDrawer(id) {
 function removeFontDrawer(id) {
   const idx = fontDrawers.findIndex((d) => d.id === id);
   if (idx === -1) return;
-  fontDrawers.splice(idx, 1);
+  const [removed] = fontDrawers.splice(idx, 1);
+  if (removed && removed.blobUrl) {
+    URL.revokeObjectURL(removed.blobUrl);
+  }
 
   if (activeFontId === id) {
     activeFontId = fontDrawers.length > 0 ? fontDrawers[0].id : null;
   }
 
   renderFontDrawers();
+  applyActiveFontToTextWell();
   enforceBlockWidthConstraints();
   rebuildScene();
 }
@@ -799,6 +867,56 @@ function initFontDropZone() {
       fontFileInputEl.value = '';
     });
   }
+}
+
+// ==========================================================================
+// 1B. DECK TEXT WELL (LIVE SYNC WITH CANVAS TYPING)
+// ==========================================================================
+function syncDeckTextEditorFromState() {
+  if (!deckTextEditorEl) return;
+  if (document.activeElement === deckTextEditorEl) return;
+  if (deckTextEditorEl.innerText !== state.text) {
+    deckTextEditorEl.innerText = state.text;
+  }
+}
+
+function initDeckTextWell() {
+  if (!deckTextEditorEl || !textDropWellEl) return;
+
+  textDropWellEl.addEventListener('click', (e) => {
+    if (e.target !== deckTextEditorEl) {
+      deckTextEditorEl.focus();
+    }
+  });
+
+  deckTextEditorEl.addEventListener('focus', () => {
+    if (hasActiveSelection()) clearSelection(true);
+  });
+
+  deckTextEditorEl.addEventListener('input', () => {
+    const raw = deckTextEditorEl.innerText.replace(/\r\n/g, '\n');
+    state.text = raw;
+    hiddenTextInputEl.value = raw;
+    hiddenTextInputEl.selectionStart = raw.length;
+    hiddenTextInputEl.selectionEnd = raw.length;
+
+    pruneStaleOverrides();
+    enforceBlockWidthConstraints();
+    rebuildScene();
+  });
+
+  deckTextEditorEl.addEventListener('paste', (e) => {
+    e.preventDefault();
+    const plain = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, plain);
+  });
+
+  deckTextEditorEl.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      deckTextEditorEl.blur();
+    }
+  });
 }
 
 // ==========================================================================
@@ -1219,6 +1337,35 @@ function initDirectionRotaryKnob() {
       updateDirectionBrickVisual();
       renderScene();
     }
+  });
+}
+
+// ==========================================================================
+// 4C. LIGHT DIRECTION CUBE BUTTON (ACTIVE ONLY IN HIGH CONTRAST MODE)
+// ==========================================================================
+function updateLightDirectionUI() {
+  if (!btnLightDirEl || !lightArrowGlyphEl) return;
+
+  const isHighContrast = state.colorMode === 'bw';
+  const currentLight = LIGHT_DIRECTIONS[state.lightDirIndex] || LIGHT_DIRECTIONS[0];
+
+  lightArrowGlyphEl.textContent = currentLight.arrow;
+  btnLightDirEl.disabled = !isHighContrast;
+  btnLightDirEl.classList.toggle('is-disabled', !isHighContrast);
+  btnLightDirEl.setAttribute('aria-disabled', String(!isHighContrast));
+  btnLightDirEl.title = isHighContrast
+    ? `Light Direction: ${currentLight.label} (Click to rotate)`
+    : 'Light Direction (active in High Contrast mode)';
+}
+
+function initLightDirectionButton() {
+  if (!btnLightDirEl) return;
+
+  btnLightDirEl.addEventListener('click', () => {
+    if (state.colorMode !== 'bw') return;
+    state.lightDirIndex = (state.lightDirIndex + 1) % LIGHT_DIRECTIONS.length;
+    updateLightDirectionUI();
+    rebuildScene();
   });
 }
 
@@ -1856,9 +2003,14 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
     return isDarkBg ? [0, 0, 0] : [1, 1, 1];
   }
 
-  const lx = -0.35;
-  const ly = 0.88;
-  const lz = 0.32;
+  const activeLight =
+    state.colorMode === 'bw'
+      ? (LIGHT_DIRECTIONS[state.lightDirIndex] || LIGHT_DIRECTIONS[0])
+      : LIGHT_DIRECTIONS[0];
+
+  const lx = activeLight.lx;
+  const ly = activeLight.ly;
+  const lz = activeLight.lz;
   const len = Math.hypot(lx, ly, lz);
   const dot = (nx * lx + ny * ly + nz * lz) / len;
 
@@ -2851,9 +3003,10 @@ function renderScene() {
     const twistInfo = activeTw !== 0 ? `  ·  TWIST ${activeTw}°` : '';
     const taperInfo = activeTp !== 0 ? `  ·  TAPER ${formatTaperValue(activeTp)}` : '';
     const dirInfo = state.viewMode === 'orthogonal' ? `  ·  DIR ${state.direction}°` : '';
+    const currentLight = LIGHT_DIRECTIONS[state.lightDirIndex] || LIGHT_DIRECTIONS[0];
     const aspectInfo =
       state.colorMode === 'bw'
-        ? '  ·  B&W'
+        ? `  ·  HIGH CONTRAST ${currentLight.arrow}`
         : state.colorMode === 'grayscale'
         ? '  ·  GRAYSCALE'
         : '  ·  OUTLINE';
@@ -3556,6 +3709,7 @@ function blurDirectTextInput() {
 function initDirectCanvasTyping() {
   hiddenTextInputEl.addEventListener('input', (e) => {
     state.text = e.target.value;
+    syncDeckTextEditorFromState();
     pruneStaleOverrides();
     enforceBlockWidthConstraints();
     resetCursorBlink();
@@ -3931,7 +4085,7 @@ function initInlineNumericEditors() {
 }
 
 // ==========================================================================
-// ABOUT DROPDOWN CONTROLS
+// AUTHORS DROPDOWN CONTROLS
 // ==========================================================================
 function closeAboutDropdown() {
   if (!aboutDropdownEl || !btnAboutEl) return;
@@ -3988,15 +4142,11 @@ function updateNavHintText() {
 
 function syncControlsUI() {
   hiddenTextInputEl.value = state.text;
+  syncDeckTextEditorFromState();
   updateEmptyCanvasHint();
 
   const isSelected = hasActiveSelection();
-  const selLabel = getSelectionSummaryLabel();
 
-  if (paramScopeBadgeEl) {
-    paramScopeBadgeEl.textContent = isSelected ? `LOCAL · ${selLabel}` : 'GLOBAL';
-    paramScopeBadgeEl.classList.toggle('is-local', isSelected);
-  }
   if (btnClearSelectionEl) {
     btnClearSelectionEl.classList.toggle('hidden', !isSelected);
   }
@@ -4052,6 +4202,7 @@ function syncControlsUI() {
   if (btnViewOrthoEl) btnViewOrthoEl.classList.toggle('active', !isPersp);
   if (btnViewPerspEl) btnViewPerspEl.classList.toggle('active', isPersp);
   updateDirectionBrickVisual();
+  updateLightDirectionUI();
 
   aspectButtons.forEach((btn) => {
     const active = btn.dataset.color === state.colorMode;
@@ -4086,9 +4237,11 @@ function setExportFormat(fmt) {
 
 function initUI() {
   initFontDropZone();
+  initDeckTextWell();
   initPanelHeightResizer();
   initCustom3DSliders();
   initDirectionRotaryKnob();
+  initLightDirectionButton();
   initInlineNumericEditors();
   initAboutDropdown();
   syncControlsUI();

@@ -36,12 +36,6 @@
 
         <!-- Center: Action Cube Buttons -->
         <div class="stage-top-center">
-          <div class="cube-btn is-static" id="paramScopeBadgeWrapper">
-            <span class="cube-btn-face" id="paramScopeBadge">GLOBAL</span>
-            <span class="cube-btn-right"></span>
-            <span class="cube-btn-bottom"></span>
-          </div>
-
           <button type="button" class="cube-btn accent hidden" id="btnClearSelection" title="Deselect (Esc)">
             <span class="cube-btn-face">Deselect (Esc)</span>
             <span class="cube-btn-right"></span>
@@ -54,8 +48,8 @@
             <span class="cube-btn-bottom"></span>
           </button>
 
-          <button type="button" class="cube-btn" id="btnToggleBg" title="Toggle White / Black Background">
-            <span class="cube-btn-face" id="bgBtnLabel">BG: White</span>
+          <button type="button" class="cube-btn" id="btnToggleBg" title="Toggle Positive / Negative Polarity">
+            <span class="cube-btn-face" id="bgBtnLabel">POS \ NEG</span>
             <span class="cube-btn-right"></span>
             <span class="cube-btn-bottom"></span>
           </button>
@@ -73,11 +67,11 @@
           </button>
         </div>
 
-        <!-- Right: About Trigger & OTF-Style Dropdown -->
+        <!-- Right: Authors Trigger & Flush Dropdown -->
         <div class="stage-top-right">
           <div class="about-wrapper" id="aboutWrapper">
-            <button type="button" class="cube-btn" id="btnAbout" aria-expanded="false" aria-controls="aboutDropdown" title="Authors & Credits">
-              <span class="cube-btn-face">ABOUT</span>
+            <button type="button" class="cube-btn" id="btnAbout" aria-expanded="false" aria-controls="aboutDropdown" title="Authors">
+              <span class="cube-btn-face">AUTHORS</span>
               <span class="cube-btn-right"></span>
               <span class="cube-btn-bottom"></span>
             </button>
@@ -111,10 +105,6 @@
                   <span class="about-drawer-name">Matteo Novello</span>
                   <span class="about-drawer-arrow" aria-hidden="true">↗</span>
                 </a>
-              </div>
-              <div class="well-cavity" aria-hidden="true">
-                <div class="well-recess-top"></div>
-                <div class="well-recess-left"></div>
               </div>
             </div>
           </div>
@@ -343,7 +333,7 @@
 
         <!-- SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Knob + 4c Light Direction Cube) -->
         <section class="deck-col deck-col-view" aria-label="View Controls">
-          <div class="deck-header-row">
+          <div class="deck-header-row deck-header-view">
             <span class="deck-label">VIEW</span>
           </div>
 

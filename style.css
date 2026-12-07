@@ -11,7 +11,7 @@
   --extrude: 4px;
   --stroke: 0.75pt;
   --icon-size: 24px;
-  --track-len: 118px;
+  --track-len: 108px;
 }
 
 * {
@@ -43,7 +43,7 @@ body.aspect-outline {
   --well-bg: #ffffff;
 }
 
-/* Inverted Dark Theme when Canvas Background is Black */
+/* Inverted Dark Theme when Canvas Background is Black (NEG \ POS) */
 body.bg-black {
   --ink: #f2f2f2;
   --paper: #0a0a0a;
@@ -159,7 +159,7 @@ body.bg-black.aspect-outline {
   pointer-events: auto;
 }
 
-/* About Trigger & OTF-Style Dropdown */
+/* Authors Trigger & Flush Dropdown */
 .about-wrapper {
   position: relative;
   display: inline-block;
@@ -205,6 +205,10 @@ body.bg-black.aspect-outline {
   transition: background 0.12s ease, color 0.12s ease;
 }
 
+.about-drawer-item:last-child {
+  border-bottom: none;
+}
+
 .about-drawer-item:hover {
   background: var(--face-pressed);
 }
@@ -226,10 +230,6 @@ body.bg-black.aspect-outline {
   opacity: 1;
 }
 
-.about-dropdown .well-cavity {
-  min-height: 16px;
-}
-
 .stage-hud {
   position: absolute;
   bottom: 10px;
@@ -243,7 +243,7 @@ body.bg-black.aspect-outline {
   z-index: 10;
 }
 
-/* Default 3D Cube Buttons & Scope Badge (Identical Construction to Big Export Button) */
+/* Default 3D Cube Buttons & Scope Badge */
 .cube-btn {
   position: relative;
   display: inline-block;
@@ -403,16 +403,16 @@ body.bg-black.aspect-outline {
   opacity: 1;
 }
 
-/* Horizontal Distribution */
+/* Horizontal Distribution Across All 7 Deck Sections */
 .deck-inner {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  padding: 14px 28px 14px 22px;
+  padding: 14px 22px 14px 20px;
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: clamp(16px, 3vw, 56px);
+  gap: clamp(12px, 1.8vw, 32px);
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -427,7 +427,7 @@ body.bg-black.aspect-outline {
 .deck-header-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   height: 18px;
   margin-bottom: 6px;
   flex: 0 0 auto;
@@ -517,13 +517,12 @@ body.bg-black .deck-icon {
    SECTION 1: DROP YOUR OTF & 3D RECESSED CAVITY
    ========================================================================== */
 .deck-col-fonts {
-  width: 176px;
+  width: 158px;
 }
 
 .deck-header-fonts {
-  justify-content: flex-start;
+  justify-content: center;
   gap: 6px;
-  padding-left: 0;
 }
 
 .deck-header-fonts .deck-arrow {
@@ -680,6 +679,60 @@ body.bg-black .deck-icon {
 }
 
 /* ==========================================================================
+   SECTION 1B: TEXT (Recessed Well with Live Text in Active Font)
+   ========================================================================== */
+.deck-col-text {
+  width: 158px;
+}
+
+.text-drop-well {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border: var(--stroke) solid var(--ink);
+  background: var(--well-bg);
+  overflow-y: auto;
+  overflow-x: hidden;
+  cursor: text;
+}
+
+.text-drop-well::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: linear-gradient(
+    45deg,
+    transparent calc(50% - var(--stroke) * 0.6),
+    var(--ink) calc(50% - var(--stroke) * 0.6),
+    var(--ink) calc(50% + var(--stroke) * 0.6),
+    transparent calc(50% + var(--stroke) * 0.6)
+  );
+  z-index: 3;
+  pointer-events: none;
+}
+
+.deck-text-editor {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-height: 100%;
+  padding: 13px 10px 10px 14px;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ==========================================================================
    SECTION 2: TYPOGRAPHY (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d)
    ========================================================================== */
 .deck-col-type {
@@ -687,8 +740,7 @@ body.bg-black .deck-icon {
 }
 
 .deck-col-type .deck-header-row {
-  padding-left: 52px;
-  justify-content: flex-start;
+  justify-content: center;
 }
 
 .h-sliders-stack {
@@ -713,19 +765,19 @@ body.bg-black .deck-icon {
 
 .h-slider-main .deck-icon {
   margin-top: calc(5px - var(--icon-size) / 2);
-  margin-left: 8px;
+  margin-left: 7px;
 }
 
 .h-val-slot {
   position: relative;
-  width: 36px;
+  width: 34px;
   height: 18px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   flex-shrink: 0;
   margin-top: -4px;
-  margin-right: 14px;
+  margin-right: 10px;
 }
 
 .h-cube-track {
@@ -844,8 +896,7 @@ body.bg-black .deck-icon {
 }
 
 .deck-col-block .deck-header-row {
-  padding-left: 12.5px;
-  justify-content: flex-start;
+  justify-content: center;
 }
 
 .v-sliders-row {
@@ -854,7 +905,7 @@ body.bg-black .deck-icon {
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   padding-top: 6px;
 }
 
@@ -862,7 +913,7 @@ body.bg-black .deck-icon {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 38px;
+  width: 36px;
   min-height: 0;
   gap: 12px;
 }
@@ -939,10 +990,16 @@ body.bg-black .deck-icon {
 }
 
 /* ==========================================================================
-   SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Dial)
+   SECTION 4: VIEW (4a Elevator + 4b Hinged Brick + 4c Light Direction Cube)
    ========================================================================== */
 .deck-col-view {
-  width: 112px;
+  width: 122px;
+}
+
+/* Titolo VIEW centrato esclusivamente sopra la barra-ascensore (24px) */
+.deck-header-view {
+  width: 24px;
+  justify-content: center;
 }
 
 .view-controls-body {
@@ -950,11 +1007,13 @@ body.bg-black .deck-icon {
   min-height: 0;
   display: flex;
   align-items: stretch;
-  justify-content: space-between;
-  gap: 14px;
+  justify-content: flex-start;
+  gap: 24px;
 }
 
 .elevator-col {
+  width: 24px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1080,18 +1139,28 @@ body.bg-black .deck-icon {
   pointer-events: none;
 }
 
+/* Right Column inside VIEW: Centered Rotary Dial + Centered Light Direction Cube */
+.view-right-col {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 2px 0 4px;
+}
+
 .rotary-col {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .rotary-dial {
   position: relative;
-  width: 54px;
-  height: 66px;
+  width: 50px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1110,7 +1179,7 @@ body.bg-black .deck-icon {
 }
 
 .dial-tick-top {
-  top: 6px;
+  top: 4px;
   left: 50%;
   width: 6px;
   height: var(--stroke);
@@ -1127,19 +1196,19 @@ body.bg-black .deck-icon {
 
 .dial-arc-arrow {
   position: absolute;
-  bottom: 6px;
+  bottom: 4px;
   left: 50%;
   transform: translateX(-50%);
-  width: 28px;
-  height: 10px;
+  width: 26px;
+  height: 9px;
   color: var(--ink);
   pointer-events: none;
 }
 
 .hinged-brick-pivot {
   position: relative;
-  width: 22px;
-  height: 28px;
+  width: 20px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1149,8 +1218,8 @@ body.bg-black .deck-icon {
 
 .hinged-brick {
   position: relative;
-  width: 9px;
-  height: 24px;
+  width: 8px;
+  height: 21px;
   transition: all 0.22s ease;
 }
 
@@ -1166,7 +1235,7 @@ body.bg-black .deck-icon {
   position: absolute;
   top: 0;
   left: 100%;
-  width: 6px;
+  width: 5px;
   height: 100%;
   background: var(--face-right);
   border-top: var(--stroke) solid var(--ink);
@@ -1183,7 +1252,7 @@ body.bg-black .deck-icon {
   top: 100%;
   left: 0;
   width: 100%;
-  height: 5px;
+  height: 4px;
   background: var(--face-bottom);
   border-left: var(--stroke) solid var(--ink);
   border-right: var(--stroke) solid var(--ink);
@@ -1214,11 +1283,73 @@ body.bg-black .deck-icon {
   border-style: dashed;
 }
 
+/* 4c: Light Direction Cubic Button */
+.light-dir-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--extrude) var(--extrude) 0;
+}
+
+.light-cube-btn {
+  position: relative;
+  appearance: none;
+  background: transparent;
+  border: none;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  color: var(--ink);
+  transition: opacity 0.16s ease;
+}
+
+.light-cube-btn .cube-front {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.light-cube-btn .cube-right,
+.light-cube-btn .cube-bottom {
+  transition: opacity 0.08s ease;
+}
+
+.light-arrow-glyph {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ink);
+  display: block;
+}
+
+.light-cube-btn:not(.is-disabled):active .cube-front {
+  transform: translate(var(--extrude), var(--extrude));
+  background: var(--face-pressed);
+}
+
+.light-cube-btn:not(.is-disabled):active .cube-right,
+.light-cube-btn:not(.is-disabled):active .cube-bottom {
+  opacity: 0;
+}
+
+.light-cube-btn.is-disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.light-cube-btn.is-disabled .cube-front {
+  border-style: dashed;
+}
+
 /* ==========================================================================
    SECTION 5: APPEARANCE (Latching 3D Buttons 5a, 5b, 5c)
    ========================================================================== */
 .deck-col-aspect {
-  width: 78px;
+  width: 72px;
+}
+
+.deck-col-aspect .deck-header-row {
+  justify-content: center;
 }
 
 .aspect-stack {
@@ -1226,6 +1357,7 @@ body.bg-black .deck-icon {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  align-items: center;
   padding: 6px 0 12px;
 }
 
@@ -1235,7 +1367,7 @@ body.bg-black .deck-icon {
   border: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   cursor: pointer;
   padding: 2px 0;
 }
@@ -1268,10 +1400,14 @@ body.bg-black .deck-icon {
 }
 
 /* ==========================================================================
-   SECTION 6: EXPORT (Big 3D Button + 5 Latching Format Buttons 6a-6e)
+   SECTION 6: EXPORT (Compact Width + Big 3D Button + 5 Latching Format Buttons)
    ========================================================================== */
 .deck-col-export {
-  width: clamp(235px, 22vw, 310px);
+  width: clamp(185px, 16vw, 225px);
+}
+
+.deck-col-export .deck-header-row {
+  justify-content: center;
 }
 
 .export-body {
@@ -1347,7 +1483,7 @@ body.bg-black .deck-icon {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
   padding-top: 8px;
 }
 
@@ -1364,9 +1500,9 @@ body.bg-black .deck-icon {
 }
 
 .format-ext {
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 400;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 
@@ -1388,7 +1524,8 @@ textarea,
 .drawer-close,
 .tiny-val,
 .slider-val-input,
-.format-ext {
+.format-ext,
+.light-arrow-glyph {
   font-family: "Inter", sans-serif;
   font-weight: 400;
 }
