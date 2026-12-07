@@ -157,6 +157,28 @@
           </div>
         </section>
 
+        <!-- SECTION 1B: TEXT (Recessed Well with Live Text in Active Font) -->
+        <section class="deck-col deck-col-text" aria-label="Text Editor">
+          <div class="deck-header-row">
+            <span class="deck-label">TEXT</span>
+          </div>
+
+          <div class="text-drop-well" id="textDropWell" title="Click to edit text">
+            <div class="well-recess-top" aria-hidden="true"></div>
+            <div class="well-recess-left" aria-hidden="true"></div>
+            <div class="well-recess-corner" aria-hidden="true"></div>
+            <div
+              id="deckTextEditor"
+              class="deck-text-editor"
+              contenteditable="true"
+              spellcheck="false"
+              role="textbox"
+              aria-multiline="true"
+              aria-label="Text content"
+            >MOLD.ER</div>
+          </div>
+        </section>
+
         <!-- SECTION 2: TYPOGRAPHY (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d) -->
         <section class="deck-col deck-col-type" aria-label="Typography Parameters">
           <div class="deck-header-row">
@@ -319,7 +341,7 @@
           </div>
         </section>
 
-        <!-- SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Knob) -->
+        <!-- SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Knob + 4c Light Direction Cube) -->
         <section class="deck-col deck-col-view" aria-label="View Controls">
           <div class="deck-header-row">
             <span class="deck-label">VIEW</span>
@@ -351,34 +373,54 @@
               </button>
             </div>
 
-            <!-- 4b: 360° Hinged Brick Rotary Knob (flattens in Perspective mode) -->
-            <div class="rotary-col">
-              <div class="rotary-dial" id="directionDial" role="slider" tabindex="0" aria-label="Orthogonal Direction">
-                <span class="dial-tick dial-tick-top"></span>
-                <span class="dial-tick dial-tick-right"></span>
+            <!-- 4b & 4c: Top Hinged Brick Knob + Bottom Light Direction Cube Button -->
+            <div class="view-right-col">
+              <div class="rotary-col">
+                <div class="rotary-dial" id="directionDial" role="slider" tabindex="0" aria-label="Orthogonal Direction">
+                  <span class="dial-tick dial-tick-top"></span>
+                  <span class="dial-tick dial-tick-right"></span>
 
-                <!-- Side-hinged rotating brick -->
-                <div class="hinged-brick-pivot" id="hingedBrickPivot">
-                  <div class="hinged-brick" id="hingedBrick">
-                    <span class="brick-front"></span>
-                    <span class="brick-side"></span>
-                    <span class="brick-bottom"></span>
+                  <!-- Side-hinged rotating brick -->
+                  <div class="hinged-brick-pivot" id="hingedBrickPivot">
+                    <div class="hinged-brick" id="hingedBrick">
+                      <span class="brick-front"></span>
+                      <span class="brick-side"></span>
+                      <span class="brick-bottom"></span>
+                    </div>
                   </div>
-                </div>
 
-                <!-- Curved double-arrow hint below -->
-                <svg class="dial-arc-arrow" viewBox="0 0 28 10" aria-hidden="true">
-                  <path d="M 3 3 Q 14 8 25 3" fill="none" stroke="currentColor" stroke-width="0.9" />
-                  <path d="M 5 1.5 L 2.5 3 L 4.5 5" fill="none" stroke="currentColor" stroke-width="0.9" />
-                  <path d="M 23 1.5 L 25.5 3 L 23.5 5" fill="none" stroke="currentColor" stroke-width="0.9" />
-                </svg>
+                  <!-- Curved double-arrow hint below -->
+                  <svg class="dial-arc-arrow" viewBox="0 0 28 10" aria-hidden="true">
+                    <path d="M 3 3 Q 14 8 25 3" fill="none" stroke="currentColor" stroke-width="0.9" />
+                    <path d="M 5 1.5 L 2.5 3 L 4.5 5" fill="none" stroke="currentColor" stroke-width="0.9" />
+                    <path d="M 23 1.5 L 25.5 3 L 23.5 5" fill="none" stroke="currentColor" stroke-width="0.9" />
+                  </svg>
+                </div>
+                <span class="tiny-val" id="valDirection" title="Click to type angle">50°</span>
               </div>
-              <span class="tiny-val" id="valDirection" title="Click to type angle">50°</span>
+
+              <!-- 4c: Light Direction Cube Button (Active only in High Contrast / B&W mode) -->
+              <div class="light-dir-col">
+                <button
+                  type="button"
+                  class="light-cube-btn is-disabled"
+                  id="btnLightDir"
+                  disabled
+                  title="Light Direction (active in High Contrast mode)"
+                  aria-label="Light Direction"
+                >
+                  <span class="cube-front">
+                    <span class="light-arrow-glyph" id="lightArrowGlyph">↖</span>
+                  </span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
-        <!-- SECTION 5: APPEARANCE (5a Grayscale, 5b Outline, 5c BN Assoluto Latching Buttons — Text Only) -->
+        <!-- SECTION 5: APPEARANCE (5a Grayscale, 5b Outline, 5c High Contrast B&W Latching Buttons) -->
         <section class="deck-col deck-col-aspect" aria-label="Appearance Mode">
           <div class="deck-header-row">
             <span class="deck-label">APPEARANCE</span>
@@ -405,14 +447,14 @@
               <img class="deck-icon" src="./icons/SVG/aspect/outline.svg" alt="Outline" />
             </button>
 
-            <!-- 5c: B&W Assoluto -->
-            <button type="button" class="latch-row" data-color="bw" title="Text Shading: Absolute Black & White">
+            <!-- 5c: High Contrast (B&W Assoluto) -->
+            <button type="button" class="latch-row" data-color="bw" title="Text Shading: High Contrast">
               <span class="latch-cube">
                 <span class="cube-front"></span>
                 <span class="cube-right"></span>
                 <span class="cube-bottom"></span>
               </span>
-              <img class="deck-icon" src="./icons/SVG/aspect/blackWhite.svg" alt="Black and White" />
+              <img class="deck-icon" src="./icons/SVG/aspect/blackWhite.svg" alt="High Contrast" />
             </button>
           </div>
         </section>
