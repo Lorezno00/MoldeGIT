@@ -34,37 +34,9 @@
           </div>
         </div>
 
-        <!-- Center: Action Cube Buttons -->
+        <!-- Center: Live Telemetry / Parameter Readout -->
         <div class="stage-top-center">
-          <button type="button" class="cube-btn accent hidden" id="btnClearSelection" title="Deselect (Esc)">
-            <span class="cube-btn-face">Deselect (Esc)</span>
-            <span class="cube-btn-right"></span>
-            <span class="cube-btn-bottom"></span>
-          </button>
-
-          <button type="button" class="cube-btn" id="btnToggleTyping" title="Type directly on canvas">
-            <span class="cube-btn-face">Type Text</span>
-            <span class="cube-btn-right"></span>
-            <span class="cube-btn-bottom"></span>
-          </button>
-
-          <button type="button" class="cube-btn" id="btnToggleBg" title="Toggle Positive / Negative Polarity">
-            <span class="cube-btn-face" id="bgBtnLabel">POS \ NEG</span>
-            <span class="cube-btn-right"></span>
-            <span class="cube-btn-bottom"></span>
-          </button>
-
-          <button type="button" class="cube-btn" id="btnResetView" title="Reset Camera View">
-            <span class="cube-btn-face">Reset View</span>
-            <span class="cube-btn-right"></span>
-            <span class="cube-btn-bottom"></span>
-          </button>
-
-          <button type="button" class="cube-btn" id="btnResetParams" title="Reset Parameters">
-            <span class="cube-btn-face">Reset Values</span>
-            <span class="cube-btn-right"></span>
-            <span class="cube-btn-bottom"></span>
-          </button>
+          <div class="stage-hud" id="stageHud"></div>
         </div>
 
         <!-- Right: Authors Trigger & Flush Dropdown -->
@@ -114,12 +86,6 @@
       <div class="empty-canvas-hint hidden" id="emptyCanvasHint">
         Click anywhere and type...
       </div>
-
-      <div class="nav-hint" id="navHint">
-        Click block to select · Double-click piece to isolate · Double-click empty space to type
-      </div>
-
-      <div class="stage-hud" id="stageHud"></div>
     </main>
 
     <!-- Bottom Resizable 3D Architectural Deck (Plancia) -->
@@ -130,375 +96,489 @@
       </div>
 
       <div class="deck-inner">
-        <!-- SECTION 1: DROP YOUR OTF -->
-        <section class="deck-col deck-col-fonts" aria-label="Font Drop Zone">
-          <div class="deck-header-row deck-header-fonts">
-            <span class="deck-label">DROP YOUR OTF</span>
-            <span class="deck-arrow" aria-hidden="true">↓</span>
-          </div>
-
-          <div class="font-drop-well" id="fontDropWell" title="Drop .otf / .ttf / .woff font files or click to browse">
-            <div class="font-drawers-list" id="fontDrawersList"></div>
-            <div class="well-cavity" aria-hidden="true">
-              <div class="well-recess-top"></div>
-              <div class="well-recess-left"></div>
+        <!-- Row 1: Main Control Sections -->
+        <div class="deck-columns-row">
+          <!-- SECTION 1: DROP YOUR OTF -->
+          <section class="deck-col deck-col-fonts" aria-label="Font Drop Zone">
+            <div class="deck-header-row deck-header-fonts">
+              <span class="deck-label">DROP YOUR OTF</span>
+              <span class="deck-arrow" aria-hidden="true">↓</span>
             </div>
-            <input type="file" id="fontFileInput" accept=".otf,.ttf,.woff" multiple hidden />
-          </div>
-        </section>
 
-        <!-- SECTION 1B: TEXT (Recessed Well with Live Text in Active Font) -->
-        <section class="deck-col deck-col-text" aria-label="Text Editor">
-          <div class="deck-header-row">
-            <span class="deck-label">TEXT</span>
-          </div>
+            <div class="font-drop-well" id="fontDropWell" title="Drop .otf / .ttf / .woff font files or click to browse">
+              <div class="font-drawers-list" id="fontDrawersList"></div>
+              <div class="well-cavity" aria-hidden="true">
+                <div class="well-recess-top"></div>
+                <div class="well-recess-left"></div>
+              </div>
+              <input type="file" id="fontFileInput" accept=".otf,.ttf,.woff" multiple hidden />
+            </div>
+          </section>
 
-          <div class="text-drop-well" id="textDropWell" title="Click to edit text">
-            <div class="well-recess-top" aria-hidden="true"></div>
-            <div class="well-recess-left" aria-hidden="true"></div>
-            <div class="well-recess-corner" aria-hidden="true"></div>
-            <div
-              id="deckTextEditor"
-              class="deck-text-editor"
-              contenteditable="true"
-              spellcheck="false"
-              role="textbox"
-              aria-multiline="true"
-              aria-label="Text content"
-            >MOLD.ER</div>
-          </div>
-        </section>
+          <!-- SECTION 1B: TEXT (Recessed Well with Live Text in Active Font) -->
+          <section class="deck-col deck-col-text" aria-label="Text Editor">
+            <div class="deck-header-row">
+              <span class="deck-label">TEXT</span>
+            </div>
 
-        <!-- SECTION 2: TYPOGRAPHY (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d) -->
-        <section class="deck-col deck-col-type" aria-label="Typography Parameters">
-          <div class="deck-header-row">
-            <span class="deck-label">TYPOGRAPHY</span>
-          </div>
+            <div class="text-drop-well" id="textDropWell" title="Click to edit text">
+              <div class="well-recess-top" aria-hidden="true"></div>
+              <div class="well-recess-left" aria-hidden="true"></div>
+              <div class="well-recess-corner" aria-hidden="true"></div>
+              <div
+                id="deckTextEditor"
+                class="deck-text-editor"
+                contenteditable="true"
+                spellcheck="false"
+                role="textbox"
+                aria-multiline="true"
+                aria-label="Text content"
+              >MOLD.ER</div>
+            </div>
+          </section>
 
-          <div class="h-sliders-stack">
-            <!-- 2a: Type Size -->
-            <div class="h-slider-item" data-scope="global">
-              <div class="h-slider-main">
-                <div class="h-val-slot">
-                  <span class="tiny-val" id="valSize" title="Click to type value">116pt</span>
+          <!-- SECTION 2: TYPOGRAPHY (Horizontal 3D Cube Sliders 2a, 2b, 2c, 2d) -->
+          <section class="deck-col deck-col-type" aria-label="Typography Parameters">
+            <div class="deck-header-row">
+              <span class="deck-label">TYPOGRAPHY</span>
+            </div>
+
+            <div class="h-sliders-stack">
+              <!-- 2a: Type Size -->
+              <div class="h-slider-item" data-scope="global">
+                <div class="h-slider-main">
+                  <div class="h-val-slot">
+                    <span class="tiny-val" id="valSize" title="Click to type value">116pt</span>
+                  </div>
+                  <div class="h-cube-track" data-param="fontSize">
+                    <div class="h-track-line"></div>
+                    <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="cube-thumb" id="thumbSize" role="slider" tabindex="0" aria-label="Type Size">
+                      <span class="cube-front"></span>
+                      <span class="cube-right"></span>
+                      <span class="cube-bottom"></span>
+                    </div>
+                  </div>
+                  <img class="deck-icon" src="./icons/SVG/type/typeSize.svg" alt="Type Size" title="Type Size" />
                 </div>
-                <div class="h-cube-track" data-param="fontSize">
-                  <div class="h-track-line"></div>
-                  <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                  <div class="cube-thumb" id="thumbSize" role="slider" tabindex="0" aria-label="Type Size">
+              </div>
+
+              <!-- 2b: Type Spacing -->
+              <div class="h-slider-item" data-scope="global">
+                <div class="h-slider-main">
+                  <div class="h-val-slot">
+                    <span class="tiny-val" id="valSpacing" title="Click to type value">25pt</span>
+                  </div>
+                  <div class="h-cube-track" data-param="blockSpacing">
+                    <div class="h-track-line"></div>
+                    <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="cube-thumb" id="thumbSpacing" role="slider" tabindex="0" aria-label="Type Spacing">
+                      <span class="cube-front"></span>
+                      <span class="cube-right"></span>
+                      <span class="cube-bottom"></span>
+                    </div>
+                  </div>
+                  <img class="deck-icon" src="./icons/SVG/type/typeSpacing.svg" alt="Type Spacing" title="Type Spacing" />
+                </div>
+              </div>
+
+              <!-- 2c: Type Interline -->
+              <div class="h-slider-item" data-scope="global">
+                <div class="h-slider-main">
+                  <div class="h-val-slot">
+                    <span class="tiny-val" id="valLineSpacing" title="Click to type value">50pt</span>
+                  </div>
+                  <div class="h-cube-track" data-param="lineSpacing">
+                    <div class="h-track-line"></div>
+                    <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="cube-thumb" id="thumbLineSpacing" role="slider" tabindex="0" aria-label="Type Interline">
+                      <span class="cube-front"></span>
+                      <span class="cube-right"></span>
+                      <span class="cube-bottom"></span>
+                    </div>
+                  </div>
+                  <img class="deck-icon" src="./icons/SVG/type/typeInterline.svg" alt="Type Interline" title="Type Interline" />
+                </div>
+              </div>
+
+              <!-- 2d: General Stroke -->
+              <div class="h-slider-item" data-scope="global">
+                <div class="h-slider-main">
+                  <div class="h-val-slot">
+                    <span class="tiny-val" id="valStroke" title="Click to type value">0.75pt</span>
+                  </div>
+                  <div class="h-cube-track" data-param="strokeWidth">
+                    <div class="h-track-line"></div>
+                    <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="cube-thumb" id="thumbStroke" role="slider" tabindex="0" aria-label="General Stroke">
+                      <span class="cube-front"></span>
+                      <span class="cube-right"></span>
+                      <span class="cube-bottom"></span>
+                    </div>
+                  </div>
+                  <img class="deck-icon" src="./icons/SVG/type/generalStroke.svg" alt="General Stroke" title="General Stroke" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 3: GEOMETRY (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d) -->
+          <section class="deck-col deck-col-block" aria-label="Geometry Parameters">
+            <div class="deck-header-row">
+              <span class="deck-label">GEOMETRY</span>
+            </div>
+
+            <div class="v-sliders-row">
+              <!-- 3a: Block Width -->
+              <div class="v-slider-item" data-scope="local">
+                <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockWidth.svg" alt="Block Width" title="Block Width" />
+                <div class="v-cube-track" data-param="blockWidth">
+                  <div class="v-track-line"></div>
+                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                  <div class="cube-thumb" id="thumbWidth" role="slider" tabindex="0" aria-label="Block Width">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
                     <span class="cube-bottom"></span>
                   </div>
                 </div>
-                <img class="deck-icon" src="./icons/SVG/type/typeSize.svg" alt="Type Size" title="Type Size" />
-              </div>
-            </div>
-
-            <!-- 2b: Type Spacing -->
-            <div class="h-slider-item" data-scope="global">
-              <div class="h-slider-main">
-                <div class="h-val-slot">
-                  <span class="tiny-val" id="valSpacing" title="Click to type value">25pt</span>
+                <div class="v-val-slot">
+                  <span class="tiny-val" id="valWidth" title="Click to type value">112pt</span>
                 </div>
-                <div class="h-cube-track" data-param="blockSpacing">
-                  <div class="h-track-line"></div>
-                  <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                  <div class="cube-thumb" id="thumbSpacing" role="slider" tabindex="0" aria-label="Type Spacing">
+              </div>
+
+              <!-- 3b: Block Depth -->
+              <div class="v-slider-item" data-scope="local">
+                <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockDepth.svg" alt="Block Depth" title="Block Depth" />
+                <div class="v-cube-track" data-param="depth">
+                  <div class="v-track-line"></div>
+                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                  <div class="cube-thumb" id="thumbDepth" role="slider" tabindex="0" aria-label="Block Depth">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
                     <span class="cube-bottom"></span>
                   </div>
                 </div>
-                <img class="deck-icon" src="./icons/SVG/type/typeSpacing.svg" alt="Type Spacing" title="Type Spacing" />
-              </div>
-            </div>
-
-            <!-- 2c: Type Interline -->
-            <div class="h-slider-item" data-scope="global">
-              <div class="h-slider-main">
-                <div class="h-val-slot">
-                  <span class="tiny-val" id="valLineSpacing" title="Click to type value">50pt</span>
+                <div class="v-val-slot">
+                  <span class="tiny-val" id="valDepth" title="Click to type value">64pt</span>
                 </div>
-                <div class="h-cube-track" data-param="lineSpacing">
-                  <div class="h-track-line"></div>
-                  <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                  <div class="cube-thumb" id="thumbLineSpacing" role="slider" tabindex="0" aria-label="Type Interline">
+              </div>
+
+              <!-- 3c: Block Taper -->
+              <div class="v-slider-item" data-scope="local">
+                <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockTaper.svg" alt="Block Taper" title="Block Taper" />
+                <div class="v-cube-track" data-param="taper">
+                  <div class="v-track-line"></div>
+                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                  <div class="cube-thumb" id="thumbTaper" role="slider" tabindex="0" aria-label="Block Taper">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
                     <span class="cube-bottom"></span>
                   </div>
                 </div>
-                <img class="deck-icon" src="./icons/SVG/type/typeInterline.svg" alt="Type Interline" title="Type Interline" />
-              </div>
-            </div>
-
-            <!-- 2d: General Stroke -->
-            <div class="h-slider-item" data-scope="global">
-              <div class="h-slider-main">
-                <div class="h-val-slot">
-                  <span class="tiny-val" id="valStroke" title="Click to type value">0.75pt</span>
+                <div class="v-val-slot">
+                  <span class="tiny-val" id="valTaper" title="Click to type value">0%</span>
                 </div>
-                <div class="h-cube-track" data-param="strokeWidth">
-                  <div class="h-track-line"></div>
-                  <div class="h-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                  <div class="cube-thumb" id="thumbStroke" role="slider" tabindex="0" aria-label="General Stroke">
+              </div>
+
+              <!-- 3d: Block Twist -->
+              <div class="v-slider-item" data-scope="local">
+                <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockTwist.svg" alt="Block Twist" title="Block Twist" />
+                <div class="v-cube-track" data-param="twist">
+                  <div class="v-track-line"></div>
+                  <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                  <div class="cube-thumb" id="thumbTwist" role="slider" tabindex="0" aria-label="Block Twist">
                     <span class="cube-front"></span>
                     <span class="cube-right"></span>
                     <span class="cube-bottom"></span>
                   </div>
                 </div>
-                <img class="deck-icon" src="./icons/SVG/type/generalStroke.svg" alt="General Stroke" title="General Stroke" />
+                <div class="v-val-slot">
+                  <span class="tiny-val" id="valTwist" title="Click to type value">0°</span>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <!-- SECTION 3: GEOMETRY (Vertical 3D Cube Sliders 3a, 3b, 3c, 3d) -->
-        <section class="deck-col deck-col-block" aria-label="Geometry Parameters">
-          <div class="deck-header-row">
-            <span class="deck-label">GEOMETRY</span>
-          </div>
-
-          <div class="v-sliders-row">
-            <!-- 3a: Block Width -->
-            <div class="v-slider-item" data-scope="local">
-              <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockWidth.svg" alt="Block Width" title="Block Width" />
-              <div class="v-cube-track" data-param="blockWidth">
-                <div class="v-track-line"></div>
-                <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                <div class="cube-thumb" id="thumbWidth" role="slider" tabindex="0" aria-label="Block Width">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
-                </div>
-              </div>
-              <div class="v-val-slot">
-                <span class="tiny-val" id="valWidth" title="Click to type value">112pt</span>
-              </div>
+          <!-- SECTION 4: VIEW (4a Elevator + 4b/4c Rotary Knobs + 4d Zoom/Gizmo/XYZ Sub-Column) -->
+          <section class="deck-col deck-col-view" aria-label="View Controls">
+            <div class="deck-header-row">
+              <span class="deck-label">VIEW</span>
             </div>
 
-            <!-- 3b: Block Depth -->
-            <div class="v-slider-item" data-scope="local">
-              <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockDepth.svg" alt="Block Depth" title="Block Depth" />
-              <div class="v-cube-track" data-param="depth">
-                <div class="v-track-line"></div>
-                <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                <div class="cube-thumb" id="thumbDepth" role="slider" tabindex="0" aria-label="Block Depth">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
+            <div class="view-controls-body">
+              <!-- 4a: Elevator View Switch (Orthogonal Top / Perspective Bottom) -->
+              <div class="elevator-col">
+                <button type="button" class="view-icon-btn" id="btnViewOrtho" title="Orthogonal View">
+                  <img class="deck-icon" src="./icons/SVG/view/orthogonalView.svg" alt="Orthogonal View" />
+                </button>
+
+                <div class="elevator-shaft" id="elevatorSwitch" role="switch" aria-checked="true" tabindex="0" title="Switch Orthogonal / Perspective">
+                  <div class="elevator-cavity" aria-hidden="true">
+                    <div class="elev-recess-top"></div>
+                    <div class="elev-recess-left"></div>
+                  </div>
+                  <div class="elevator-car" id="elevatorCar">
+                    <svg class="elev-car-bottom" viewBox="0 0 10.5 4" preserveAspectRatio="none" aria-hidden="true">
+                      <polygon points="0,0 10.5,0 10.5,4 4,4" />
+                      <line x1="0" y1="0" x2="10.5" y2="0" vector-effect="non-scaling-stroke" />
+                      <polyline points="0,0 4,4 10.5,4" fill="none" vector-effect="non-scaling-stroke" />
+                    </svg>
+                  </div>
                 </div>
-              </div>
-              <div class="v-val-slot">
-                <span class="tiny-val" id="valDepth" title="Click to type value">64pt</span>
-              </div>
-            </div>
 
-            <!-- 3c: Block Taper -->
-            <div class="v-slider-item" data-scope="local">
-              <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockTaper.svg" alt="Block Taper" title="Block Taper" />
-              <div class="v-cube-track" data-param="taper">
-                <div class="v-track-line"></div>
-                <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                <div class="cube-thumb" id="thumbTaper" role="slider" tabindex="0" aria-label="Block Taper">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
+                <button type="button" class="view-icon-btn" id="btnViewPersp" title="3D Perspective View">
+                  <img class="deck-icon" src="./icons/SVG/view/perspectiveView.svg" alt="Perspective View" />
+                </button>
+              </div>
+
+              <!-- 4b & 4c: Aligned 3D Rotary Knobs (Vertical Pivot Axis) -->
+              <div class="view-right-col">
+                <!-- 4b: Orthogonal Direction Knob -->
+                <div class="rotary-col">
+                  <img class="deck-icon dial-top-icon" id="dialTopIcon" src="./icons/SVG/view/orthoDirection.svg" alt="Orthogonal Direction" title="Orthogonal Direction" />
+
+                  <div class="rotary-dial" id="directionDial" role="slider" tabindex="0" aria-label="Orthogonal Direction">
+                    <svg class="knob-3d-svg" id="knob3dSvg" viewBox="0 0 54 54" aria-hidden="true"></svg>
+                  </div>
+
+                  <span class="tiny-val" id="valDirection" title="Click to type angle">50°</span>
                 </div>
-              </div>
-              <div class="v-val-slot">
-                <span class="tiny-val" id="valTaper" title="Click to type value">0%</span>
-              </div>
-            </div>
 
-            <!-- 3d: Block Twist -->
-            <div class="v-slider-item" data-scope="local">
-              <img class="deck-icon v-top-icon" src="./icons/SVG/block/blockTwist.svg" alt="Block Twist" title="Block Twist" />
-              <div class="v-cube-track" data-param="twist">
-                <div class="v-track-line"></div>
-                <div class="v-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                <div class="cube-thumb" id="thumbTwist" role="slider" tabindex="0" aria-label="Block Twist">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
-                </div>
-              </div>
-              <div class="v-val-slot">
-                <span class="tiny-val" id="valTwist" title="Click to type value">0°</span>
-              </div>
-            </div>
-          </div>
-        </section>
+                <!-- 4c: 3D Light Direction Knob (4 Diagonal Snap Angles + Single Dynamic Icon) -->
+                <div class="light-dir-col">
+                  <div
+                    class="rotary-dial light-rotary-dial is-flattened"
+                    id="lightDirectionDial"
+                    role="slider"
+                    tabindex="0"
+                    aria-label="Light Direction"
+                  >
+                    <svg class="knob-3d-svg" id="lightKnob3dSvg" viewBox="0 0 54 54" aria-hidden="true"></svg>
+                  </div>
 
-        <!-- SECTION 4: VIEW (4a Elevator Switch + 4b Hinged Brick Direction Knob + 4c Light Direction Cube) -->
-        <section class="deck-col deck-col-view" aria-label="View Controls">
-          <div class="deck-header-row deck-header-view">
-            <span class="deck-label">VIEW</span>
-          </div>
-
-          <div class="view-controls-body">
-            <!-- 4a: Elevator View Switch (Orthogonal Top / Perspective Bottom) -->
-            <div class="elevator-col">
-              <button type="button" class="view-icon-btn" id="btnViewOrtho" title="Orthogonal View">
-                <img class="deck-icon" src="./icons/SVG/view/orthogonalView.svg" alt="Orthogonal View" />
-              </button>
-
-              <div class="elevator-shaft" id="elevatorSwitch" role="switch" aria-checked="true" tabindex="0" title="Switch Orthogonal / Perspective">
-                <div class="elevator-cavity" aria-hidden="true">
-                  <div class="elev-recess-top"></div>
-                  <div class="elev-recess-left"></div>
-                </div>
-                <div class="elevator-car" id="elevatorCar">
-                  <svg class="elev-car-bottom" viewBox="0 0 10.5 4" preserveAspectRatio="none" aria-hidden="true">
-                    <polygon points="0,0 10.5,0 10.5,4 4,4" />
-                    <line x1="0" y1="0" x2="10.5" y2="0" vector-effect="non-scaling-stroke" />
-                    <polyline points="0,0 4,4 10.5,4" fill="none" vector-effect="non-scaling-stroke" />
-                  </svg>
+                  <img
+                    class="deck-icon light-status-icon"
+                    id="lightDirIcon"
+                    src="./icons/SVG/view/lightUpLeft.svg"
+                    alt="Light Direction: Top-Left"
+                    title="Light Direction"
+                  />
                 </div>
               </div>
 
-              <button type="button" class="view-icon-btn" id="btnViewPersp" title="3D Perspective View">
-                <img class="deck-icon" src="./icons/SVG/view/perspectiveView.svg" alt="Perspective View" />
-              </button>
-            </div>
-
-            <!-- 4b & 4c: Top Hinged Brick Knob + Bottom Light Direction Cube Button -->
-            <div class="view-right-col">
-              <div class="rotary-col">
-                <img class="deck-icon dial-top-icon" id="dialTopIcon" src="./icons/SVG/view/orthoDirection.svg" alt="Orthogonal Direction" title="Orthogonal Direction" />
-
-                <div class="rotary-dial" id="directionDial" role="slider" tabindex="0" aria-label="Orthogonal Direction">
-                  <!-- Real 3D Orthographic Projected Brick SVG + Exact Flush Cardinal Ticks -->
-                  <svg class="knob-3d-svg" id="knob3dSvg" viewBox="0 0 54 54" aria-hidden="true"></svg>
+              <!-- 4d: Zoom Slider + Recessed 3D Compass Gizmo Well + XYZ Momentary Snap Stack -->
+              <div class="view-gizmo-col">
+                <!-- Top Horizontal Cube Slider: View Zoom (Active in Both Ortho & Perspective) -->
+                <div class="gizmo-zoom-bar">
+                  <span class="tiny-val gizmo-zoom-val" id="valZoom" title="Click to type zoom %">100%</span>
+                  <div class="gizmo-zoom-track" id="zoomTrack" data-param="zoom">
+                    <div class="h-track-line"></div>
+                    <div class="cube-thumb" id="thumbZoom" role="slider" tabindex="0" aria-label="View Zoom">
+                      <span class="cube-front"></span>
+                      <span class="cube-right"></span>
+                      <span class="cube-bottom"></span>
+                    </div>
+                  </div>
                 </div>
 
-                <span class="tiny-val" id="valDirection" title="Click to type angle">50°</span>
-              </div>
-
-              <!-- 4c: Light Direction Cube Button (Active only in High Contrast / B&W mode) -->
-              <div class="light-dir-col">
-                <button
-                  type="button"
-                  class="light-cube-btn is-disabled"
-                  id="btnLightDir"
-                  disabled
-                  title="Light Direction (active in High Contrast mode)"
-                  aria-label="Light Direction"
+                <!-- Middle: Recessed 3D Compass Gizmo Well -->
+                <div
+                  class="gizmo-drop-well is-flattened"
+                  id="gizmoWell"
+                  role="application"
+                  aria-label="3D Camera Orientation Gizmo"
+                  title="3D View Gizmo (Active in Perspective mode)"
                 >
-                  <span class="cube-front">
-                    <img class="deck-icon light-dir-icon" id="lightDirIcon" src="./icons/SVG/view/lightUpLeft.svg" alt="Light Direction" />
-                  </span>
+                  <div class="well-recess-top" aria-hidden="true"></div>
+                  <div class="well-recess-left" aria-hidden="true"></div>
+                  <div class="gizmo-floor-riser" aria-hidden="true"></div>
+                  <svg class="gizmo-3d-svg" id="gizmo3dSvg" viewBox="0 0 90 90" aria-hidden="true"></svg>
+                </div>
+
+                <!-- Bottom: X, Y, Z Momentary Snap Cubes + Dynamic Values (West-Aligned When Pressed) -->
+                <div class="gizmo-axes-col is-flattened" id="gizmoAxesCol">
+                  <div class="axis-ctrl-row">
+                    <button type="button" class="axis-snap-btn" id="btnSnapAxisX" data-axis="x" title="Snap View to X Axis">
+                      <span class="latch-cube">
+                        <span class="cube-front"></span>
+                        <span class="cube-right"></span>
+                        <span class="cube-bottom"></span>
+                      </span>
+                      <span class="axis-letter" aria-hidden="true">X</span>
+                    </button>
+                    <span class="tiny-val axis-val" id="valAxisX" title="Click to reset X to 0° · Double-click to type">14°</span>
+                  </div>
+
+                  <div class="axis-ctrl-row">
+                    <button type="button" class="axis-snap-btn" id="btnSnapAxisY" data-axis="y" title="Snap View to Y Axis">
+                      <span class="latch-cube">
+                        <span class="cube-front"></span>
+                        <span class="cube-right"></span>
+                        <span class="cube-bottom"></span>
+                      </span>
+                      <span class="axis-letter" aria-hidden="true">Y</span>
+                    </button>
+                    <span class="tiny-val axis-val" id="valAxisY" title="Click to reset Y to 0° · Double-click to type">24°</span>
+                  </div>
+
+                  <div class="axis-ctrl-row">
+                    <button type="button" class="axis-snap-btn" id="btnSnapAxisZ" data-axis="z" title="Snap View to Z Axis">
+                      <span class="latch-cube">
+                        <span class="cube-front"></span>
+                        <span class="cube-right"></span>
+                        <span class="cube-bottom"></span>
+                      </span>
+                      <span class="axis-letter" aria-hidden="true">Z</span>
+                    </button>
+                    <span class="tiny-val axis-val" id="valAxisZ" title="Click to reset Z to 0° · Double-click to type">0°</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 5: APPEARANCE (5a Outline, 5b Grayscale, 5c High Contrast B&W Latching Buttons) -->
+          <section class="deck-col deck-col-aspect" aria-label="Appearance Mode">
+            <div class="deck-header-row">
+              <span class="deck-label">APPEARANCE</span>
+            </div>
+
+            <div class="aspect-stack" id="aspectControls">
+              <!-- 5a: Outline (Flat / Pure Outline) -->
+              <button type="button" class="latch-row active" data-color="flat" title="Text Shading: Outline">
+                <span class="latch-cube">
+                  <span class="cube-front"></span>
                   <span class="cube-right"></span>
                   <span class="cube-bottom"></span>
+                </span>
+                <img class="deck-icon" src="./icons/SVG/aspect/outline.svg" alt="Outline" />
+              </button>
+
+              <!-- 5b: Grayscale -->
+              <button type="button" class="latch-row" data-color="grayscale" title="Text Shading: Grayscale">
+                <span class="latch-cube">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
+                </span>
+                <img class="deck-icon" src="./icons/SVG/aspect/grayScale.svg" alt="Grayscale" />
+              </button>
+
+              <!-- 5c: High Contrast (B&W Assoluto) -->
+              <button type="button" class="latch-row" data-color="bw" title="Text Shading: High Contrast">
+                <span class="latch-cube">
+                  <span class="cube-front"></span>
+                  <span class="cube-right"></span>
+                  <span class="cube-bottom"></span>
+                </span>
+                <img class="deck-icon" src="./icons/SVG/aspect/blackWhite.svg" alt="High Contrast" />
+              </button>
+            </div>
+          </section>
+
+          <!-- SECTION 6: EXPORT (Compact Big 3D Button + 5 Square Latching Format Buttons) -->
+          <section class="deck-col deck-col-export" aria-label="Export">
+            <div class="deck-header-row">
+              <span class="deck-label">EXPORT</span>
+            </div>
+
+            <div class="export-body">
+              <!-- 6: Big 3D Export Trigger Button -->
+              <button type="button" class="big-export-btn" id="btnExport" title="Export Selected Format">
+                <span class="big-export-front">↑</span>
+                <span class="big-export-right"></span>
+                <span class="big-export-bottom"></span>
+              </button>
+
+              <!-- 6a-6e: Square Latching Format Selector Cubes -->
+              <div class="export-formats-row" id="exportFormatControls">
+                <button type="button" class="format-latch active" data-format="png" title="Export .PNG">
+                  <span class="latch-cube">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </span>
+                  <span class="format-ext">.PNG</span>
+                </button>
+
+                <button type="button" class="format-latch" data-format="pdf" title="Export Vector .PDF">
+                  <span class="latch-cube">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </span>
+                  <span class="format-ext">.PDF</span>
+                </button>
+
+                <button type="button" class="format-latch" data-format="svg" title="Export Vector .SVG">
+                  <span class="latch-cube">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </span>
+                  <span class="format-ext">.SVG</span>
+                </button>
+
+                <button type="button" class="format-latch" data-format="obj" title="Export 3D Mesh .OBJ">
+                  <span class="latch-cube">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </span>
+                  <span class="format-ext">.OBJ</span>
+                </button>
+
+                <button type="button" class="format-latch" data-format="jpg" title="Export .JPG">
+                  <span class="latch-cube">
+                    <span class="cube-front"></span>
+                    <span class="cube-right"></span>
+                    <span class="cube-bottom"></span>
+                  </span>
+                  <span class="format-ext">.JPG</span>
                 </button>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
-        <!-- SECTION 5: APPEARANCE (5a Grayscale, 5b Outline, 5c High Contrast B&W Latching Buttons) -->
-        <section class="deck-col deck-col-aspect" aria-label="Appearance Mode">
-          <div class="deck-header-row">
-            <span class="deck-label">APPEARANCE</span>
+        <!-- Row 2: Compact Footer Bar (No Divider Line, Inherits Outer Padding from .deck-inner) -->
+        <div class="deck-bottom-bar">
+          <div class="nav-hint" id="navHint">
+            Click block to select · Double-click piece to isolate · Double-click empty space to type
           </div>
 
-          <div class="aspect-stack" id="aspectControls">
-            <!-- 5a: Grayscale -->
-            <button type="button" class="latch-row" data-color="grayscale" title="Text Shading: Grayscale">
-              <span class="latch-cube">
-                <span class="cube-front"></span>
-                <span class="cube-right"></span>
-                <span class="cube-bottom"></span>
-              </span>
-              <img class="deck-icon" src="./icons/SVG/aspect/grayScale.svg" alt="Grayscale" />
+          <div class="deck-bottom-actions">
+            <button type="button" class="cube-btn accent hidden" id="btnClearSelection" title="Deselect (Esc)">
+              <span class="cube-btn-face">Deselect (Esc)</span>
+              <span class="cube-btn-right"></span>
+              <span class="cube-btn-bottom"></span>
             </button>
 
-            <!-- 5b: Outline (Flat / Pure Outline) -->
-            <button type="button" class="latch-row active" data-color="flat" title="Text Shading: Outline">
-              <span class="latch-cube">
-                <span class="cube-front"></span>
-                <span class="cube-right"></span>
-                <span class="cube-bottom"></span>
-              </span>
-              <img class="deck-icon" src="./icons/SVG/aspect/outline.svg" alt="Outline" />
+            <button type="button" class="cube-btn" id="btnToggleTyping" title="Type directly on canvas">
+              <span class="cube-btn-face">Type Text</span>
+              <span class="cube-btn-right"></span>
+              <span class="cube-btn-bottom"></span>
             </button>
 
-            <!-- 5c: High Contrast (B&W Assoluto) -->
-            <button type="button" class="latch-row" data-color="bw" title="Text Shading: High Contrast">
-              <span class="latch-cube">
-                <span class="cube-front"></span>
-                <span class="cube-right"></span>
-                <span class="cube-bottom"></span>
-              </span>
-              <img class="deck-icon" src="./icons/SVG/aspect/blackWhite.svg" alt="High Contrast" />
-            </button>
-          </div>
-        </section>
-
-        <!-- SECTION 6: EXPORT (Big 3D Button + 5 Latching Format Buttons 6a-6e) -->
-        <section class="deck-col deck-col-export" aria-label="Export">
-          <div class="deck-header-row">
-            <span class="deck-label">EXPORT</span>
-          </div>
-
-          <div class="export-body">
-            <!-- 6: Big 3D Export Trigger Button -->
-            <button type="button" class="big-export-btn" id="btnExport" title="Export Selected Format">
-              <span class="big-export-front">↑</span>
-              <span class="big-export-right"></span>
-              <span class="big-export-bottom"></span>
+            <button type="button" class="cube-btn" id="btnToggleBg" title="Toggle Positive / Negative Polarity">
+              <span class="cube-btn-face" id="bgBtnLabel">POS \ NEG</span>
+              <span class="cube-btn-right"></span>
+              <span class="cube-btn-bottom"></span>
             </button>
 
-            <!-- 6a, 6b, 6c, 6d, 6e: Latching Format Selector Cubes -->
-            <div class="export-formats-row" id="exportFormatControls">
-              <button type="button" class="format-latch active" data-format="png" title="Export .PNG">
-                <span class="latch-cube">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
-                </span>
-                <span class="format-ext">.PNG</span>
-              </button>
+            <button type="button" class="cube-btn" id="btnResetView" title="Reset Camera View">
+              <span class="cube-btn-face">Reset View</span>
+              <span class="cube-btn-right"></span>
+              <span class="cube-btn-bottom"></span>
+            </button>
 
-              <button type="button" class="format-latch" data-format="pdf" title="Export Vector .PDF">
-                <span class="latch-cube">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
-                </span>
-                <span class="format-ext">.PDF</span>
-              </button>
-
-              <button type="button" class="format-latch" data-format="svg" title="Export Vector .SVG">
-                <span class="latch-cube">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
-                </span>
-                <span class="format-ext">.SVG</span>
-              </button>
-
-              <button type="button" class="format-latch" data-format="obj" title="Export 3D Mesh .OBJ">
-                <span class="latch-cube">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
-                </span>
-                <span class="format-ext">.OBJ</span>
-              </button>
-
-              <button type="button" class="format-latch" data-format="jpg" title="Export .JPG">
-                <span class="latch-cube">
-                  <span class="cube-front"></span>
-                  <span class="cube-right"></span>
-                  <span class="cube-bottom"></span>
-                </span>
-                <span class="format-ext">.JPG</span>
-              </button>
-            </div>
+            <button type="button" class="cube-btn" id="btnResetParams" title="Reset Parameters">
+              <span class="cube-btn-face">Reset Values</span>
+              <span class="cube-btn-right"></span>
+              <span class="cube-btn-bottom"></span>
+            </button>
           </div>
-        </section>
+        </div>
       </div>
     </footer>
   </div>

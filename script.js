@@ -20,10 +20,10 @@ let dynamicFontStyleEl = null;
 // LIGHT DIRECTION PRESETS (4 Diagonal Directions for High Contrast Mode)
 // ==========================================================================
 const LIGHT_DIRECTIONS = [
-  { id: 'tl', arrow: '↖', icon: './icons/SVG/view/lightUpLeft.svg',    lx: -0.35, ly:  0.88, lz: 0.32, label: 'Top-Left' },
-  { id: 'tr', arrow: '↗', icon: './icons/SVG/view/lightUpRight.svg',   lx:  0.35, ly:  0.88, lz: 0.32, label: 'Top-Right' },
-  { id: 'br', arrow: '↘', icon: './icons/SVG/view/lightDownRight.svg', lx:  0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Right' },
-  { id: 'bl', arrow: '↙', icon: './icons/SVG/view/lightDownLeft.svg',  lx: -0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Left' }
+  { id: 'tl', arrow: '↖', angleDeg: 225, icon: './icons/SVG/view/lightUpLeft.svg',    lx: -0.35, ly:  0.88, lz: 0.32, label: 'Top-Left' },
+  { id: 'tr', arrow: '↗', angleDeg: 315, icon: './icons/SVG/view/lightUpRight.svg',   lx:  0.35, ly:  0.88, lz: 0.32, label: 'Top-Right' },
+  { id: 'br', arrow: '↘', angleDeg: 45,  icon: './icons/SVG/view/lightDownRight.svg', lx:  0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Right' },
+  { id: 'bl', arrow: '↙', angleDeg: 135, icon: './icons/SVG/view/lightDownLeft.svg',  lx: -0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Left' }
 ];
 
 // ==========================================================================
@@ -383,6 +383,9 @@ const hiddenTextInputEl = document.getElementById('hiddenTextInput');
 const emptyCanvasHintEl = document.getElementById('emptyCanvasHint');
 const hudEl = document.getElementById('stageHud');
 const navHintEl = document.getElementById('navHint');
+const zoomTrackEl = document.getElementById('zoomTrack');
+const thumbZoomEl = document.getElementById('thumbZoom');
+const valZoomEl = document.getElementById('valZoom');
 
 const fontDropWellEl = document.getElementById('fontDropWell');
 const fontDrawersListEl = document.getElementById('fontDrawersList');
@@ -419,8 +422,18 @@ const directionDialEl = document.getElementById('directionDial');
 const knob3dSvgEl = document.getElementById('knob3dSvg');
 const valDirectionEl = document.getElementById('valDirection');
 
-const btnLightDirEl = document.getElementById('btnLightDir');
+const lightDirectionDialEl = document.getElementById('lightDirectionDial');
+const lightKnob3dSvgEl = document.getElementById('lightKnob3dSvg');
 const lightDirIconEl = document.getElementById('lightDirIcon');
+const gizmoWellEl = document.getElementById('gizmoWell');
+const gizmo3dSvgEl = document.getElementById('gizmo3dSvg');
+const gizmoAxesColEl = document.getElementById('gizmoAxesCol');
+const btnSnapAxisXEl = document.getElementById('btnSnapAxisX');
+const btnSnapAxisYEl = document.getElementById('btnSnapAxisY');
+const btnSnapAxisZEl = document.getElementById('btnSnapAxisZ');
+const valAxisXEl = document.getElementById('valAxisX');
+const valAxisYEl = document.getElementById('valAxisY');
+const valAxisZEl = document.getElementById('valAxisZ');
 const aspectButtons = document.querySelectorAll('#aspectControls .latch-row');
 const btnExportEl = document.getElementById('btnExport');
 const exportFormatButtons = document.querySelectorAll('#exportFormatControls .format-latch');
@@ -667,7 +680,8 @@ const cameraRig = {
   target: new THREE.Vector3(0, 0, -40),
   radius: 780,
   theta: 0.42,
-  phi: 1.32
+  phi: 1.32,
+  roll: 0
 };
 
 function resetCameraRig() {
@@ -678,6 +692,7 @@ function resetCameraRig() {
   cameraRig.radius = 780;
   cameraRig.theta = 0.42;
   cameraRig.phi = 1.32;
+  cameraRig.roll = 0;
 }
 
 // ==========================================================================
@@ -937,11 +952,11 @@ function initPanelHeightResizer() {
     document.body.style.cursor = 'ns-resize';
   });
 
-  deckResizerEl.addEventListener('pointermove', (e) => {
+ deckResizerEl.addEventListener('pointermove', (e) => {
     if (!isDragging) return;
     const deltaY = startY - e.clientY;
-    const minH = 195;
-    const maxH = Math.max(250, Math.floor(window.innerHeight * 0.62));
+    const minH = 266;
+    const maxH = Math.max(minH, Math.floor(window.innerHeight * 0.40));
     const nextH = Math.min(maxH, Math.max(minH, startHeight + deltaY));
     deckPanelEl.style.height = `${nextH}px`;
     updateAll3DSliderThumbs();
@@ -1259,38 +1274,49 @@ function initCustom3DSliders() {
 const SNAP_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315, 360];
 const SNAP_THRESHOLD_DEG = 5.5;
 
-function renderTrue3DKnob(angleDeg, isOrtho) {
-  if (!knob3dSvgEl) return;
+function renderTrue3DKnob(angleDeg, isActive3D, targetSvgEl = knob3dSvgEl, isCardinalTicks = true) {
+  if (!targetSvgEl) return;
 
-  // Estrusione assonometrica fissa del mattoncino verso basso-destra (+45° schermo)
   const extAngle = (45 * Math.PI) / 180;
   const extX = Math.cos(extAngle);
   const extY = Math.sin(extAngle);
 
-  const halfW = 4.0;      // Larghezza rettangolo = 2 * halfW = 8.0px (uguale ai 4 trattini)
+  const halfW = 4.0;      // Lunghezza stanghetta = 2 * halfW = 8.0px (identica al lato corto del rettangolo)
   const backLen = 4.0;
   const frontLen = 17.0;
   const maxDepthZ = 6.0;
-  const depthZ = isOrtho ? maxDepthZ : 0.0;
-  const frontZ = isOrtho ? 0.0 : -maxDepthZ;
+  const depthZ = isActive3D ? maxDepthZ : 0.0;
+  const frontZ = isActive3D ? 0.0 : -maxDepthZ;
 
-  // Centro del quadrante (27, 27) = centro della faccia a contatto con la plancia (z = -maxDepthZ)
   const baseCenterX = 27.0;
   const baseCenterY = 27.0;
-  // Perno X superiore (z = 0) arretrato del vettore di estrusione
   const pivotX = baseCenterX - maxDepthZ * extX;
   const pivotY = baseCenterY - maxDepthZ * extY;
 
-  // 4 trattini cardinali (lunghi 8px = 2 * halfW) posti esattamente dove il lato del rettangolo a contatto con la plancia si appoggia a 0°, 90°, 180°, 270°
-  const ticksMarkup = `
-    <line x1="${(baseCenterX - halfW).toFixed(2)}" y1="${(baseCenterY - frontLen).toFixed(2)}" x2="${(baseCenterX + halfW).toFixed(2)}" y2="${(baseCenterY - frontLen).toFixed(2)}" vector-effect="non-scaling-stroke" />
-    <line x1="${(baseCenterX + frontLen).toFixed(2)}" y1="${(baseCenterY - halfW).toFixed(2)}" x2="${(baseCenterX + frontLen).toFixed(2)}" y2="${(baseCenterY + halfW).toFixed(2)}" vector-effect="non-scaling-stroke" />
-    <line x1="${(baseCenterX - halfW).toFixed(2)}" y1="${(baseCenterY + frontLen).toFixed(2)}" x2="${(baseCenterX + halfW).toFixed(2)}" y2="${(baseCenterY + frontLen).toFixed(2)}" vector-effect="non-scaling-stroke" />
-    <line x1="${(baseCenterX - frontLen).toFixed(2)}" y1="${(baseCenterY - halfW).toFixed(2)}" x2="${(baseCenterX - frontLen).toFixed(2)}" y2="${(baseCenterY + halfW).toFixed(2)}" vector-effect="non-scaling-stroke" />
-  `;
+  // I trattini vengono generati e mostrati SOLO quando la manopola è attiva (isActive3D === true)
+  const tickAngles = isCardinalTicks ? [0, 90, 180, 270] : [45, 135, 225, 315];
+  const ticksMarkup = isActive3D
+    ? tickAngles
+        .map((deg) => {
+          const rad = (deg * Math.PI) / 180;
+          const ux = Math.cos(rad);
+          const uy = Math.sin(rad);
+          const px = -uy;
+          const py = ux;
 
-  // Direzione sullo schermo identica a orthoCamera:
-  // 0° = destra (+1, 0), 90° = basso (0, +1), 180° = sinistra (-1, 0), 270° = alto (0, -1)
+          const midX = baseCenterX + ux * frontLen;
+          const midY = baseCenterY + uy * frontLen;
+
+          const x1 = (midX - px * halfW).toFixed(2);
+          const y1 = (midY - py * halfW).toFixed(2);
+          const x2 = (midX + px * halfW).toFixed(2);
+          const y2 = (midY + py * halfW).toFixed(2);
+
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" vector-effect="non-scaling-stroke" />`;
+        })
+        .join('')
+    : '';
+
   const theta = (angleDeg * Math.PI) / 180;
   const dirScreenX = Math.cos(theta);
   const dirScreenY = Math.sin(theta);
@@ -1355,10 +1381,10 @@ function renderTrue3DKnob(angleDeg, isOrtho) {
     });
   }
 
-  const frontClass = isOrtho ? 'knob-face-front' : 'knob-face-pressed';
+  const frontClass = isActive3D ? 'knob-face-front' : 'knob-face-pressed';
   svgMarkup += `<polygon class="${frontClass}" points="${fmtPts(f2D)}" />`;
 
-  knob3dSvgEl.innerHTML = svgMarkup;
+  targetSvgEl.innerHTML = svgMarkup;
 }
 
 function updateDirectionBrickVisual() {
@@ -1461,35 +1487,618 @@ function initDirectionRotaryKnob() {
   });
 }
 // ==========================================================================
-// 4C. LIGHT DIRECTION CUBE BUTTON (ACTIVE ONLY IN HIGH CONTRAST MODE)
+// 4C. 3D LIGHT DIRECTION ROTARY KNOB (GRAYSCALE & HIGH CONTRAST, 4 CORNERS)
 // ==========================================================================
-function updateLightDirectionUI() {
-  if (!btnLightDirEl || !lightDirIconEl) return;
+function isLightControlEnabled() {
+  return state.colorMode === 'grayscale' || state.colorMode === 'bw';
+}
 
-  const isHighContrast = state.colorMode === 'bw';
+
+function updateLightDirectionUI() {
+  if (!lightDirectionDialEl) return;
+
+  const isEnabled = isLightControlEnabled();
   const currentLight = LIGHT_DIRECTIONS[state.lightDirIndex] || LIGHT_DIRECTIONS[0];
 
-  lightDirIconEl.src = currentLight.icon;
-  lightDirIconEl.alt = `Light Direction: ${currentLight.label}`;
-  btnLightDirEl.disabled = !isHighContrast;
-  btnLightDirEl.classList.toggle('is-disabled', !isHighContrast);
-  btnLightDirEl.setAttribute('aria-disabled', String(!isHighContrast));
-  btnLightDirEl.title = isHighContrast
-    ? `Light Direction: ${currentLight.label} (Click to rotate)`
-    : 'Light Direction (active in High Contrast mode)';
+  lightDirectionDialEl.classList.toggle('is-flattened', !isEnabled);
+  lightDirectionDialEl.setAttribute('aria-disabled', String(!isEnabled));
+  lightDirectionDialEl.title = isEnabled
+    ? `Light Direction: ${currentLight.label}`
+    : 'Light Direction (active in Grayscale & High Contrast modes)';
+
+  const lightColEl = lightDirectionDialEl.closest('.light-dir-col');
+  if (lightColEl) {
+    lightColEl.classList.toggle('is-flattened', !isEnabled);
+  }
+
+  if (lightDirIconEl) {
+    lightDirIconEl.src = currentLight.icon;
+    lightDirIconEl.alt = `Light Direction: ${currentLight.label}`;
+  }
+
+  renderTrue3DKnob(currentLight.angleDeg, isEnabled, lightKnob3dSvgEl, false);
 }
 
 function initLightDirectionButton() {
-  if (!btnLightDirEl) return;
+  if (!lightDirectionDialEl) return;
 
-  btnLightDirEl.addEventListener('click', () => {
-    if (state.colorMode !== 'bw') return;
-    state.lightDirIndex = (state.lightDirIndex + 1) % LIGHT_DIRECTIONS.length;
+  let isRotating = false;
+
+  const setLightIndex = (nextIdx) => {
+    if (!isLightControlEnabled()) return;
+    if (state.lightDirIndex === nextIdx) return;
+    state.lightDirIndex = nextIdx;
     updateLightDirectionUI();
     rebuildScene();
+  };
+
+  const computeSnappedLightIndex = (clientX, clientY) => {
+    const rect = lightDirectionDialEl.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+
+    if (dx < 0 && dy < 0) return 0; // Top-Left (225°) -> lightUpLeft.svg
+    if (dx >= 0 && dy < 0) return 1; // Top-Right (315°) -> lightUpRight.svg
+    if (dx >= 0 && dy >= 0) return 2; // Bottom-Right (45°) -> lightDownRight.svg
+    return 3; // Bottom-Left (135°) -> lightDownLeft.svg
+  };
+
+  const endRotate = (e) => {
+    if (!isRotating) return;
+    isRotating = false;
+    if (e && e.pointerId !== undefined && lightDirectionDialEl.hasPointerCapture(e.pointerId)) {
+      lightDirectionDialEl.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  lightDirectionDialEl.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !isLightControlEnabled()) return;
+    e.preventDefault();
+    isRotating = true;
+    lightDirectionDialEl.setPointerCapture(e.pointerId);
+    setLightIndex(computeSnappedLightIndex(e.clientX, e.clientY));
+  });
+
+  lightDirectionDialEl.addEventListener('pointermove', (e) => {
+    if (!isRotating || !isLightControlEnabled()) return;
+    if ((e.buttons & 1) === 0) {
+      endRotate(e);
+      return;
+    }
+    setLightIndex(computeSnappedLightIndex(e.clientX, e.clientY));
+  });
+
+  lightDirectionDialEl.addEventListener('pointerup', endRotate);
+  lightDirectionDialEl.addEventListener('pointercancel', endRotate);
+  lightDirectionDialEl.addEventListener('lostpointercapture', () => {
+    isRotating = false;
+  });
+  window.addEventListener('blur', () => {
+    isRotating = false;
+  });
+
+  lightDirectionDialEl.addEventListener('keydown', (e) => {
+    if (!isLightControlEnabled()) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      setLightIndex((state.lightDirIndex + 1) % LIGHT_DIRECTIONS.length);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setLightIndex((state.lightDirIndex - 1 + LIGHT_DIRECTIONS.length) % LIGHT_DIRECTIONS.length);
+    }
   });
 }
 
+// ==========================================================================
+// 6-TOP. 3D TRI-AXIS COMPASS GIZMO (MATCHES GIZMO.SVG & CAMERA RIG)
+// ==========================================================================
+// ==========================================================================
+// 6-TOP. 3D TRI-AXIS COMPASS GIZMO (PERSPECTIVE ONLY, COVERED IN ORTHOGONAL)
+// ==========================================================================
+function render3DCompassGizmo() {
+  if (!gizmo3dSvgEl || !gizmoWellEl) return;
+
+  const isOrtho = state.viewMode === 'orthogonal';
+  gizmoWellEl.classList.toggle('is-flattened', isOrtho);
+  gizmoWellEl.setAttribute('aria-disabled', String(isOrtho));
+  gizmoWellEl.title = isOrtho
+    ? '3D Compass Gizmo (Active in Perspective mode)'
+    : 'Drag to orbit 3D view';
+
+  const wellW = Math.max(1, gizmoWellEl.clientWidth);
+  const wellH = Math.max(1, gizmoWellEl.clientHeight);
+  gizmo3dSvgEl.setAttribute('viewBox', `0 0 ${wellW} ${wellH}`);
+
+  updateGizmoAxesUI();
+  updateZoomSliderUI();
+
+  // Usa sempre gli angoli della camera prospettica (nessuno scatto ortogonale)
+  const theta = cameraRig.theta;
+  const phi   = cameraRig.phi;
+
+  const sinPhi = Math.sin(phi);
+  const cosPhi = Math.cos(phi);
+  const sinTheta = Math.sin(theta);
+  const cosTheta = Math.cos(theta);
+
+  // Vettore dal target verso la camera (identico a perspCamera.position)
+  const fx = sinPhi * sinTheta;
+  const fy = cosPhi;
+  const fz = sinPhi * cosTheta;
+
+  // Base camera Three.js lookAt(target)
+  const rx = cosTheta;
+  const ry = 0;
+  const rz = -sinTheta;
+
+  const ux = -(ry * fz - rz * fy);
+  const uy = -(rz * fx - rx * fz);
+  const uz = -(rx * fy - ry * fx);
+
+  // Applica il roll sull'asse Z anche agli assi schermo del gizmo
+  const cosR = Math.cos(cameraRig.roll);
+  const sinR = Math.sin(cameraRig.roll);
+  const rRollX = rx * cosR + ux * sinR;
+  const rRollY = ry * cosR + uy * sinR;
+  const rRollZ = rz * cosR + uz * sinR;
+  const uRollX = -rx * sinR + ux * cosR;
+  const uRollY = -ry * sinR + uy * cosR;
+  const uRollZ = -rz * sinR + uz * cosR;
+
+  // 7 voxel cubici da 12x12x12 (spessore = 12px come .elevator-shaft)
+  const s = 12.0;
+  const voxels = [
+    [0, 0, 0],            // Nodo centrale
+    [1, 0, 0], [2, 0, 0], // Braccio X (destra)
+    [0, 1, 0], [0, 2, 0], // Braccio Y (alto)
+    [0, 0, 1], [0, 0, 2]  // Braccio Z (avanti)
+  ];
+
+  const occupied = new Set(voxels.map(([vx, vy, vz]) => `${vx},${vy},${vz}`));
+  const hasVoxel = (vx, vy, vz) => occupied.has(`${vx},${vy},${vz}`);
+
+  const pivot = [s * 1.15, s * 1.15, s * 1.15];
+  const cx = wellW * 0.5;
+  const cy = wellH * 0.5 + 3;
+
+  const projectVertex = ([x, y, z]) => {
+    const dx = x - pivot[0];
+    const dy = y - pivot[1];
+    const dz = z - pivot[2];
+    const sx = dx * rRollX + dy * rRollY + dz * rRollZ;
+    const sy = dx * uRollX + dy * uRollY + dz * uRollZ;
+    const depth = dx * fx + dy * fy + dz * fz;
+    return { x: cx + sx, y: cy - sy, depth };
+  };
+
+  const lx = -0.35, ly = 0.85, lz = 0.42;
+  const lLen = Math.hypot(lx, ly, lz);
+
+  const faceDefs = [
+    { dir: [ 1,  0,  0], idx: [1, 2, 6, 5] }, // +X
+    { dir: [-1,  0,  0], idx: [0, 4, 7, 3] }, // -X
+    { dir: [ 0,  1,  0], idx: [3, 7, 6, 2] }, // +Y
+    { dir: [ 0, -1,  0], idx: [0, 1, 5, 4] }, // -Y
+    { dir: [ 0,  0,  1], idx: [4, 5, 6, 7] }, // +Z
+    { dir: [ 0,  0, -1], idx: [0, 3, 2, 1] }  // -Z
+  ];
+
+  const renderPrimitives = [];
+
+  voxels.forEach(([gx, gy, gz]) => {
+    const x0 = gx * s, x1 = (gx + 1) * s;
+    const y0 = gy * s, y1 = (gy + 1) * s;
+    const z0 = gz * s, z1 = (gz + 1) * s;
+
+    const localCorners = [
+      [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
+      [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]
+    ];
+
+    const v = [
+      [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+      [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+    ];
+
+    faceDefs.forEach(({ dir: [nx, ny, nz], idx }) => {
+      if (hasVoxel(gx + nx, gy + ny, gz + nz)) return;
+
+      const facing = nx * fx + ny * fy + nz * fz;
+      if (facing <= 0.001) return;
+
+      const proj = idx.map((vi) => projectVertex(v[vi]));
+      const avgDepth = proj.reduce((acc, p) => acc + p.depth, 0) / 4;
+
+      const dotL = (nx * lx + ny * ly + nz * lz) / lLen;
+      let shadeClass = 'gizmo-face-mid';
+      if (dotL > 0.35) shadeClass = 'gizmo-face-light';
+      else if (dotL < -0.25) shadeClass = 'gizmo-face-dark';
+
+      const pts = proj.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
+      let faceSvg = `<polygon class="${shadeClass}" points="${pts}" stroke="none" />`;
+
+      for (let e = 0; e < 4; e++) {
+        const cA = localCorners[idx[e]];
+        const cB = localCorners[idx[(e + 1) % 4]];
+        const ex = cB[0] - cA[0];
+        const ey = cB[1] - cA[1];
+        const ez = cB[2] - cA[2];
+
+        const ox = Math.round(ey * nz - ez * ny);
+        const oy = Math.round(ez * nx - ex * nz);
+        const oz = Math.round(ex * ny - ey * nx);
+
+        const hasSameLevelNeighbor = hasVoxel(gx + ox, gy + oy, gz + oz);
+        const hasUpperStepWall = hasVoxel(gx + ox + nx, gy + oy + ny, gz + oz + nz);
+        const isSmoothContinuation = hasSameLevelNeighbor && !hasUpperStepWall;
+
+        if (!isSmoothContinuation) {
+          const pA = proj[e];
+          const pB = proj[(e + 1) % 4];
+          faceSvg += `<line x1="${pA.x.toFixed(2)}" y1="${pA.y.toFixed(2)}" x2="${pB.x.toFixed(2)}" y2="${pB.y.toFixed(2)}" vector-effect="non-scaling-stroke" />`;
+        }
+      }
+
+      renderPrimitives.push({ avgDepth, svg: faceSvg });
+    });
+  });
+
+  renderPrimitives.sort((a, b) => a.avgDepth - b.avgDepth);
+  gizmo3dSvgEl.innerHTML = renderPrimitives.map((item) => item.svg).join('');
+}
+
+function init3DCompassGizmo() {
+  if (!gizmoWellEl) return;
+
+  let isOrbitingGizmo = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  const endOrbit = (e) => {
+    if (!isOrbitingGizmo) return;
+    isOrbitingGizmo = false;
+    if (e && e.pointerId !== undefined && gizmoWellEl.hasPointerCapture(e.pointerId)) {
+      gizmoWellEl.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  gizmoWellEl.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || state.viewMode !== 'perspective') return;
+    e.preventDefault();
+    isOrbitingGizmo = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    gizmoWellEl.setPointerCapture(e.pointerId);
+  });
+
+  gizmoWellEl.addEventListener('pointermove', (e) => {
+    if (!isOrbitingGizmo || state.viewMode !== 'perspective') return;
+    if ((e.buttons & 1) === 0) {
+      endOrbit(e);
+      return;
+    }
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+    orbitPerspective(dx * 1.4, dy * 1.4);
+    renderScene();
+  });
+
+  gizmoWellEl.addEventListener('pointerup', endOrbit);
+  gizmoWellEl.addEventListener('pointercancel', endOrbit);
+  gizmoWellEl.addEventListener('lostpointercapture', () => {
+    isOrbitingGizmo = false;
+  });
+}
+
+function normalizeAngleDeg180(deg) {
+  let d = Math.round(deg) % 360;
+  if (d > 180) d -= 360;
+  if (d <= -180) d += 360;
+  return Object.is(d, -0) ? 0 : d;
+}
+
+function getCameraAxisAnglesDeg() {
+  // X = Pitch / elevazione rispetto all'orizzonte (-85° .. +85°)
+  const xDeg = normalizeAngleDeg180(((Math.PI * 0.5 - cameraRig.phi) * 180) / Math.PI);
+  // Y = Yaw / rotazione azimutale (-180° .. +180°)
+  const yDeg = normalizeAngleDeg180((cameraRig.theta * 180) / Math.PI);
+  // Z = Roll intorno all'asse di vista (-180° .. +180°)
+  const zDeg = normalizeAngleDeg180((cameraRig.roll * 180) / Math.PI);
+  return { xDeg, yDeg, zDeg };
+}
+
+function updateGizmoAxesUI() {
+  const isOrtho = state.viewMode === 'orthogonal';
+
+  if (gizmoAxesColEl) {
+    gizmoAxesColEl.classList.toggle('is-flattened', isOrtho);
+  }
+
+  [btnSnapAxisXEl, btnSnapAxisYEl, btnSnapAxisZEl].forEach((btn) => {
+    if (!btn) return;
+    btn.disabled = isOrtho;
+    btn.setAttribute('aria-disabled', String(isOrtho));
+  });
+
+  if (isOrtho) return;
+
+  const { xDeg, yDeg, zDeg } = getCameraAxisAnglesDeg();
+  if (valAxisXEl && !valAxisXEl.querySelector('input')) valAxisXEl.textContent = `${xDeg}°`;
+  if (valAxisYEl && !valAxisYEl.querySelector('input')) valAxisYEl.textContent = `${yDeg}°`;
+  if (valAxisZEl && !valAxisZEl.querySelector('input')) valAxisZEl.textContent = `${zDeg}°`;
+}
+
+function snapCameraToAxis(axis) {
+  if (state.viewMode !== 'perspective') return;
+
+  if (axis === 'x') {
+    // Vista allineata sull'asse X (+X)
+    cameraRig.theta = Math.PI * 0.5;
+    cameraRig.phi = Math.PI * 0.5;
+    cameraRig.roll = 0;
+  } else if (axis === 'y') {
+    // Vista allineata sull'asse Y (dall'alto +Y)
+    cameraRig.theta = 0;
+    cameraRig.phi = 0.08;
+    cameraRig.roll = 0;
+  } else if (axis === 'z') {
+    // Vista allineata sull'asse Z (frontale +Z)
+    cameraRig.theta = 0;
+    cameraRig.phi = Math.PI * 0.5;
+    cameraRig.roll = 0;
+  }
+
+  renderScene();
+}
+
+function bindAxisValueClickToZeroAndEdit(valEl, spec) {
+  if (!valEl) return;
+
+  // Click singolo: riporta subito a 0° quell'asse e aggiorna scena + gizmo + altri valori
+  valEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (state.viewMode !== 'perspective') return;
+    if (valEl.querySelector('input')) return;
+    spec.applyValue(0);
+  });
+
+  // Doppio click: apre l'input numerico inline per scrivere un angolo specifico
+  valEl.addEventListener('dblclick', (e) => {
+    e.stopPropagation();
+    if (state.viewMode !== 'perspective') return;
+    if (valEl.querySelector('input')) return;
+
+    const currentVal = spec.getValue();
+    const prevText = valEl.textContent;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.className = 'slider-val-input';
+    input.value = String(currentVal);
+
+    const syncInputWidth = () => {
+      input.style.width = `${Math.max(1, input.value.length)}ch`;
+    };
+    syncInputWidth();
+    input.addEventListener('input', syncInputWidth);
+
+    valEl.textContent = '';
+    valEl.appendChild(input);
+    input.focus();
+    input.select();
+
+    let finished = false;
+    const finishEdit = (commit) => {
+      if (finished) return;
+      finished = true;
+      if (!commit) {
+        valEl.textContent = prevText;
+        return;
+      }
+      const parsed = parseFloat(input.value.trim().replace(',', '.').replace(/°$/i, ''));
+      if (Number.isNaN(parsed)) {
+        valEl.textContent = prevText;
+        return;
+      }
+      const { min, max } = spec.getBounds();
+      const clamped = Math.round(Math.min(max, Math.max(min, parsed)));
+      spec.applyValue(clamped);
+    };
+
+    input.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        finishEdit(true);
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        finishEdit(false);
+      }
+    });
+
+    input.addEventListener('blur', () => finishEdit(true));
+  });
+}
+
+function initGizmoAxisControls() {
+  const axisButtons = [
+    { el: btnSnapAxisXEl, axis: 'x' },
+    { el: btnSnapAxisYEl, axis: 'y' },
+    { el: btnSnapAxisZEl, axis: 'z' }
+  ];
+
+  axisButtons.forEach(({ el, axis }) => {
+    if (!el) return;
+    el.addEventListener('click', () => {
+      if (state.viewMode !== 'perspective') return;
+      el.classList.add('is-snapping');
+      snapCameraToAxis(axis);
+      setTimeout(() => el.classList.remove('is-snapping'), 140);
+    });
+  });
+
+  bindAxisValueClickToZeroAndEdit(valAxisXEl, {
+    getValue: () => getCameraAxisAnglesDeg().xDeg,
+    getBounds: () => ({ min: -85, max: 85 }),
+    applyValue: (deg) => {
+      cameraRig.phi = Math.PI * 0.5 - (deg * Math.PI) / 180;
+      renderScene();
+    }
+  });
+
+  bindAxisValueClickToZeroAndEdit(valAxisYEl, {
+    getValue: () => getCameraAxisAnglesDeg().yDeg,
+    getBounds: () => ({ min: -180, max: 180 }),
+    applyValue: (deg) => {
+      cameraRig.theta = (deg * Math.PI) / 180;
+      renderScene();
+    }
+  });
+
+  bindAxisValueClickToZeroAndEdit(valAxisZEl, {
+    getValue: () => getCameraAxisAnglesDeg().zDeg,
+    getBounds: () => ({ min: -180, max: 180 }),
+    applyValue: (deg) => {
+      cameraRig.roll = (deg * Math.PI) / 180;
+      renderScene();
+    }
+  });
+}
+
+const ZOOM_MIN_PCT = 25;
+const ZOOM_MAX_PCT = 300;
+const DEFAULT_PERSP_RADIUS = 780;
+
+function getViewZoomPct() {
+  if (state.viewMode === 'orthogonal') {
+    return Math.round(cameraRig.orthoZoom * 100);
+  }
+  return Math.round((DEFAULT_PERSP_RADIUS / Math.max(140, cameraRig.radius)) * 100);
+}
+
+function setViewZoomPct(pct) {
+  const clamped = Math.min(ZOOM_MAX_PCT, Math.max(ZOOM_MIN_PCT, pct));
+  if (state.viewMode === 'orthogonal') {
+    cameraRig.orthoZoom = clamped / 100;
+  } else {
+    cameraRig.radius = Math.min(3500, Math.max(140, (DEFAULT_PERSP_RADIUS * 100) / clamped));
+  }
+  updateZoomSliderUI();
+  renderScene();
+}
+
+function updateZoomSliderUI() {
+  const pct = getViewZoomPct();
+  if (valZoomEl && !valZoomEl.querySelector('input')) {
+    valZoomEl.textContent = `${pct}%`;
+  }
+  if (zoomTrackEl && thumbZoomEl) {
+    const ratio = Math.min(1, Math.max(0, (pct - ZOOM_MIN_PCT) / (ZOOM_MAX_PCT - ZOOM_MIN_PCT)));
+    const barW = Math.max(1, zoomTrackEl.clientWidth);
+    thumbZoomEl.style.left = `${ratio * barW + CUBE_CENTER_OFFSET_PX}px`;
+  }
+}
+
+function initZoomSlider() {
+  if (!zoomTrackEl) return;
+  let isDragging = false;
+
+  const applyAtX = (clientX) => {
+    const rect = zoomTrackEl.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / Math.max(1, rect.width)));
+    const rawPct = ZOOM_MIN_PCT + ratio * (ZOOM_MAX_PCT - ZOOM_MIN_PCT);
+    const snapped = Math.abs(rawPct - 100) <= 5 ? 100 : Math.round(rawPct);
+    setViewZoomPct(snapped);
+  };
+
+  zoomTrackEl.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    isDragging = true;
+    zoomTrackEl.setPointerCapture(e.pointerId);
+    applyAtX(e.clientX);
+  });
+
+  zoomTrackEl.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    if ((e.buttons & 1) === 0) {
+      isDragging = false;
+      return;
+    }
+    applyAtX(e.clientX);
+  });
+
+  const stopZoomDrag = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    if (e && e.pointerId !== undefined && zoomTrackEl.hasPointerCapture(e.pointerId)) {
+      zoomTrackEl.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  zoomTrackEl.addEventListener('pointerup', stopZoomDrag);
+  zoomTrackEl.addEventListener('pointercancel', stopZoomDrag);
+
+  makeInlineEditableValue(valZoomEl, {
+    getValue: () => getViewZoomPct(),
+    getBounds: () => ({ min: ZOOM_MIN_PCT, max: ZOOM_MAX_PCT, step: 1, decimals: 0 }),
+    applyValue: (pct) => setViewZoomPct(pct)
+  });
+}
+
+function initGizmoAxisControls() {
+  const axisButtons = [
+    { el: btnSnapAxisXEl, axis: 'x' },
+    { el: btnSnapAxisYEl, axis: 'y' },
+    { el: btnSnapAxisZEl, axis: 'z' }
+  ];
+
+  axisButtons.forEach(({ el, axis }) => {
+    if (!el) return;
+    el.addEventListener('click', () => {
+      if (state.viewMode !== 'perspective') return;
+      el.classList.add('is-snapping');
+      snapCameraToAxis(axis);
+      setTimeout(() => el.classList.remove('is-snapping'), 140);
+    });
+  });
+
+  makeInlineEditableValue(valAxisXEl, {
+    getValue: () => getCameraAxisAnglesDeg().xDeg,
+    getBounds: () => ({ min: -85, max: 85, step: 1, decimals: 0 }),
+    applyValue: (deg) => {
+      if (state.viewMode !== 'perspective') return;
+      cameraRig.phi = Math.PI * 0.5 - (deg * Math.PI) / 180;
+      renderScene();
+    }
+  });
+
+  makeInlineEditableValue(valAxisYEl, {
+    getValue: () => getCameraAxisAnglesDeg().yDeg,
+    getBounds: () => ({ min: -180, max: 180, step: 1, decimals: 0 }),
+    applyValue: (deg) => {
+      if (state.viewMode !== 'perspective') return;
+      cameraRig.theta = (deg * Math.PI) / 180;
+      renderScene();
+    }
+  });
+
+  makeInlineEditableValue(valAxisZEl, {
+    getValue: () => getCameraAxisAnglesDeg().zDeg,
+    getBounds: () => ({ min: -180, max: 180, step: 1, decimals: 0 }),
+    applyValue: (deg) => {
+      if (state.viewMode !== 'perspective') return;
+      cameraRig.roll = (deg * Math.PI) / 180;
+      renderScene();
+    }
+  });
+}
 // ==========================================================================
 // 2D GLYPH NEGATIVE SPACE BOOLEAN ENGINE
 // ==========================================================================
@@ -2125,7 +2734,7 @@ function computeFaceShade(nx, ny, nz, faceType = 'wall') {
   }
 
   const activeLight =
-    state.colorMode === 'bw'
+    state.colorMode === 'bw' || state.colorMode === 'grayscale'
       ? (LIGHT_DIRECTIONS[state.lightDirIndex] || LIGHT_DIRECTIONS[0])
       : LIGHT_DIRECTIONS[0];
 
@@ -3041,6 +3650,7 @@ function updateCameras() {
       cameraRig.target.y + cameraRig.radius * cosPhi,
       cameraRig.target.z + cameraRig.radius * sinPhi * cosTheta
     );
+    perspCamera.up.set(Math.sin(cameraRig.roll), Math.cos(cameraRig.roll), 0);
     perspCamera.lookAt(cameraRig.target);
   }
 }
@@ -3079,7 +3689,9 @@ function renderScene() {
   }
 
   updateCameras();
+  render3DCompassGizmo();
   updateDynamicVisibleEdges();
+  render3DCompassGizmo()
 
   renderer.getDrawingBufferSize(drawingBufferSize);
   const effectiveZoom = state.viewMode === 'orthogonal' ? cameraRig.orthoZoom : 1;
@@ -3809,7 +4421,7 @@ function focusDirectTextInput() {
   if (btnToggleTypingEl) {
     btnToggleTypingEl.classList.add('active');
     const face = btnToggleTypingEl.querySelector('.cube-btn-face');
-    if (face) face.textContent = 'Done Typing';
+    if (face) face.textContent = 'type text';
   }
   resetCursorBlink();
   rebuildScene();
@@ -3842,7 +4454,7 @@ function initDirectCanvasTyping() {
     if (btnToggleTypingEl) {
       btnToggleTypingEl.classList.add('active');
       const face = btnToggleTypingEl.querySelector('.cube-btn-face');
-      if (face) face.textContent = 'Done Typing';
+      if (face) face.textContent = 'Done';
     }
     resetCursorBlink();
     rebuildScene();
@@ -4324,6 +4936,7 @@ function syncControlsUI() {
   if (btnViewPerspEl) btnViewPerspEl.classList.toggle('active', isPersp);
   updateDirectionBrickVisual();
   updateLightDirectionUI();
+  render3DCompassGizmo();
 
   aspectButtons.forEach((btn) => {
     const active = btn.dataset.color === state.colorMode;
@@ -4363,7 +4976,10 @@ function initUI() {
   initCustom3DSliders();
   initDirectionRotaryKnob();
   initLightDirectionButton();
+  init3DCompassGizmo();
   initInlineNumericEditors();
+  initGizmoAxisControls();
+  initZoomSlider();
   initAboutDropdown();
   syncControlsUI();
   applyCanvasTheme();
@@ -4439,6 +5055,7 @@ function handleResize() {
   const height = stageEl.clientHeight || 1;
   renderer.setSize(width, height, false);
   updateAll3DSliderThumbs();
+  updateZoomSliderUI();
   renderScene();
 }
 

@@ -2,10 +2,10 @@
    MASTER VARIABLES & GLOBAL RESET
    ========================================================================== */
 :root {
-  --deck-height: 235px;
+  --deck-height: 266px;
   --ink: #000000;
   --paper: #ffffff;
-  --gray-ui: #ebebeb; /* <-- UNICO GRIGIO CENTRALIZZATO PER TUTTA L'INTERFACCIA */
+  --gray-ui: #ebebeb;
   --accent-orange: #ff6a01;
   --extrude: 4px;
   --stroke: 0.75pt;
@@ -149,7 +149,7 @@ body.bg-black.aspect-outline {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .stage-top-right {
@@ -231,16 +231,12 @@ body.bg-black.aspect-outline {
 }
 
 .stage-hud {
-  position: absolute;
-  bottom: 10px;
-  right: 16px;
   font-size: 10.5px;
-  color: var(--gray-ui);
-  opacity: 1;
+  color: var(--ink);
   letter-spacing: 0.02em;
   pointer-events: none;
-  text-align: right;
-  z-index: 10;
+  text-align: center;
+  white-space: nowrap;
 }
 
 /* Default 3D Cube Buttons & Scope Badge */
@@ -342,8 +338,8 @@ body.bg-black.aspect-outline {
   transform: translate(-50%, -50%);
   font-size: 13px;
   color: var(--ink);
-  opacity: 0.4;
-  border: var(--stroke) dashed var(--ink);
+  opacity: 1;
+  border: var(--stroke) var(--ink);
   padding: 10px 18px;
   pointer-events: none;
 }
@@ -353,14 +349,13 @@ body.bg-black.aspect-outline {
 }
 
 .nav-hint {
-  position: absolute;
-  bottom: 10px;
-  left: 16px;
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--ink);
-  opacity: 0.52;
+  letter-spacing: 0.01em;
   pointer-events: none;
-  z-index: 10;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ==========================================================================
@@ -370,8 +365,8 @@ body.bg-black.aspect-outline {
   position: relative;
   flex: 0 0 auto;
   height: var(--deck-height);
-  min-height: 195px;
-  max-height: 50vh;
+  min-height: 266px;
+  max-height: 40vh;
   width: 100%;
   background: var(--paper);
   border-top: var(--stroke) solid var(--ink);
@@ -403,18 +398,50 @@ body.bg-black.aspect-outline {
   opacity: 1;
 }
 
-/* Horizontal Distribution Across All 7 Deck Sections */
+/* Two-Row Vertical Layout Inside Plancia (Uniform Perimeter Padding) */
 .deck-inner {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  padding: 14px 22px 14px 20px;
+  padding: 12px 22px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Row 1: Main Control Sections */
+.deck-columns-row {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
   display: flex;
   align-items: stretch;
   justify-content: space-between;
   gap: clamp(12px, 1.8vw, 32px);
-  overflow-x: auto;
-  overflow-y: hidden;
+}
+
+/* Row 2: Compact Footer Bar (No Divider Line, Inherits Outer Padding from .deck-inner) */
+.deck-bottom-bar {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 0;
+  border-top: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.deck-bottom-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .deck-col {
@@ -990,16 +1017,10 @@ body.bg-black .deck-icon {
 }
 
 /* ==========================================================================
-   SECTION 4: VIEW (4a Elevator + 4b Hinged Brick + 4c Light Direction Cube)
+   SECTION 4: VIEW (4a Elevator + 4b/4c Rotary Knobs + 4d Zoom/Gizmo/XYZ Stack)
    ========================================================================== */
 .deck-col-view {
-  width: 122px;
-}
-
-/* Titolo VIEW centrato esclusivamente sopra la barra-ascensore (24px) */
-.deck-header-view {
-  width: 24px;
-  justify-content: center;
+  width: auto;
 }
 
 .view-controls-body {
@@ -1008,7 +1029,7 @@ body.bg-black .deck-icon {
   display: flex;
   align-items: stretch;
   justify-content: flex-start;
-  gap: 24px;
+  gap: 18px;
 }
 
 .elevator-col {
@@ -1139,32 +1160,43 @@ body.bg-black .deck-icon {
   pointer-events: none;
 }
 
-/* Right Column inside VIEW: Centered Rotary Dial + Centered Light Direction Cube */
+/* Middle Column inside VIEW: Both Knobs Centered on Same Vertical Pivot Axis */
 .view-right-col {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-evenly;
-  padding: 2px 0 4px;
-}
-
-.rotary-col {
+  flex: 0 0 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 2px;
+  padding: 0;
 }
 
-.dial-top-icon {
+.rotary-col,
+.light-dir-col {
+  width: 54px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.dial-top-icon,
+.light-status-icon {
   flex-shrink: 0;
   pointer-events: none;
   transition: opacity 0.16s ease;
 }
 
-.rotary-col.is-flattened .dial-top-icon {
+.rotary-col.is-flattened .dial-top-icon,
+.light-dir-col.is-flattened .light-status-icon {
   opacity: 0.45;
+}
+
+.rotary-col.is-flattened .tiny-val {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .rotary-dial {
@@ -1183,17 +1215,19 @@ body.bg-black .deck-icon {
 }
 
 .knob-3d-svg {
-  width: 100%;
-  height: 100%;
+  width: 54px;
+  height: 54px;
   display: block;
   overflow: visible;
   pointer-events: none;
 }
 
-.knob-3d-svg line {
+.knob-3d-svg line,
+.knob-3d-svg polyline {
   stroke: var(--ink);
   stroke-width: var(--stroke);
   stroke-linecap: butt;
+  stroke-linejoin: miter;
 }
 
 .knob-3d-svg polygon {
@@ -1224,80 +1258,225 @@ body.bg-black .deck-icon {
   opacity: 1;
 }
 
-/* 4c: Light Direction Cubic Button */
-.light-dir-col {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--extrude) var(--extrude) 0;
+.rotary-dial.is-flattened .knob-3d-svg line {
+  display: none;
 }
 
-/* 4c: Light Direction Cubic Button (Icona esattamente --icon-size = 24px) */
-.light-dir-col {
+/* Right Sub-Column inside VIEW: Top Zoom Slider + Gizmo Well + XYZ Snap Stack */
+.view-gizmo-col {
+  width: 112px;
+  flex: 0 0 112px;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--extrude) var(--extrude) 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
 }
 
-.light-cube-btn {
+.gizmo-zoom-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 18px;
+}
+
+.gizmo-zoom-val {
+  flex-shrink: 0;
+  text-align: left;
+}
+
+.gizmo-zoom-track {
   position: relative;
-  appearance: none;
-  background: transparent;
-  border: none;
-  width: calc(var(--icon-size) + 8px);
-  height: calc(var(--icon-size) + 8px);
+  flex: 1 1 auto;
+  height: 18px;
   cursor: pointer;
-  color: var(--ink);
-  transition: opacity 0.16s ease;
+  touch-action: none;
 }
 
-.light-cube-btn .cube-front {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.08s ease, background 0.12s ease;
+.gizmo-zoom-track .h-track-line {
+  top: 7px;
 }
 
-.light-cube-btn .cube-right,
-.light-cube-btn .cube-bottom {
-  transition: opacity 0.08s ease;
+.gizmo-zoom-track .cube-thumb {
+  top: 2px;
+  left: 0;
 }
 
-.light-dir-icon {
-  width: var(--icon-size);
-  height: var(--icon-size);
+/* Recessed 3D Compass Well */
+.gizmo-drop-well {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  border: var(--stroke) solid var(--ink);
+  background: var(--well-bg);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.gizmo-drop-well:active {
+  cursor: grabbing;
+}
+
+.gizmo-drop-well::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: linear-gradient(
+    45deg,
+    transparent calc(50% - var(--stroke) * 0.6),
+    var(--ink) calc(50% - var(--stroke) * 0.6),
+    var(--ink) calc(50% + var(--stroke) * 0.6),
+    transparent calc(50% + var(--stroke) * 0.6)
+  );
+  z-index: 3;
   pointer-events: none;
 }
 
-.light-cube-btn:not(.is-disabled):active .cube-front {
-  transform: translate(var(--extrude), var(--extrude));
-  background: var(--face-pressed);
+/* Bottom-to-Top Rising Shutter when Flattened in Orthogonal Mode */
+.gizmo-floor-riser {
+  position: absolute;
+  top: calc(-1 * var(--stroke));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--face-front);
+  border-top: var(--stroke) solid var(--ink);
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 6;
+  pointer-events: none;
 }
 
-.light-cube-btn:not(.is-disabled):active .cube-right,
-.light-cube-btn:not(.is-disabled):active .cube-bottom {
-  opacity: 0;
-}
-
-.light-cube-btn.is-disabled {
-  opacity: 1;
-  color: var(--gray-ui);
+.gizmo-drop-well.is-flattened {
   cursor: not-allowed;
 }
 
-.light-cube-btn.is-disabled .cube-front,
-.light-cube-btn.is-disabled .cube-right,
-.light-cube-btn.is-disabled .cube-bottom {
-  border-color: var(--gray-ui);
+.gizmo-drop-well.is-flattened .gizmo-floor-riser {
+  transform: scaleY(1);
 }
 
-.light-cube-btn.is-disabled .cube-front {
-  border-style: dashed;
+.gizmo-3d-svg {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
-.light-cube-btn.is-disabled .light-dir-icon {
-  opacity: 0.45;
+.gizmo-3d-svg polygon {
+  stroke: none;
+}
+
+.gizmo-3d-svg line {
+  stroke: var(--ink);
+  stroke-width: var(--stroke);
+  stroke-linecap: round;
+}
+
+.gizmo-3d-svg .gizmo-face-light {
+  fill: var(--face-front);
+}
+
+.gizmo-3d-svg .gizmo-face-mid {
+  fill: var(--face-right);
+}
+
+.gizmo-3d-svg .gizmo-face-dark {
+  fill: var(--face-bottom);
+}
+
+/* XYZ Momentary Snap Stack Below Gizmo Well (West Edge Aligned When Pressed) */
+.gizmo-axes-col {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.axis-ctrl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.axis-snap-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Shift cube left by 3px so its pressed (+3px) west face aligns flush with gizmo well west edge */
+.axis-snap-btn .latch-cube {
+  margin-left: -3px;
+}
+
+.axis-letter {
+  font-family: "Inter", sans-serif;
+  font-weight: 400;
+  font-size: 9.5px;
+  line-height: 1;
+  color: var(--ink);
+  width: 9px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.axis-val {
+  min-width: 28px;
+  text-align: right;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+/* Momentary Snap Press Effect */
+.axis-snap-btn:not(:disabled):active .latch-cube .cube-front,
+.axis-snap-btn.is-snapping .latch-cube .cube-front {
+  transform: translate(3px, 3px);
+  background: var(--face-pressed);
+}
+
+.axis-snap-btn:not(:disabled):active .latch-cube .cube-right,
+.axis-snap-btn:not(:disabled):active .latch-cube .cube-bottom,
+.axis-snap-btn.is-snapping .latch-cube .cube-right,
+.axis-snap-btn.is-snapping .latch-cube .cube-bottom {
+  opacity: 0;
+}
+
+/* Flattened / Disabled State in Orthogonal Mode */
+.gizmo-axes-col.is-flattened .axis-snap-btn {
+  cursor: not-allowed;
+}
+
+.gizmo-axes-col.is-flattened .latch-cube .cube-front {
+  transform: translate(3px, 3px);
+  background: var(--face-pressed);
+}
+
+.gizmo-axes-col.is-flattened .latch-cube .cube-right,
+.gizmo-axes-col.is-flattened .latch-cube .cube-bottom {
+  opacity: 0;
+}
+
+.gizmo-axes-col.is-flattened .axis-val,
+.gizmo-axes-col.is-flattened .axis-letter {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* ==========================================================================
@@ -1325,10 +1504,14 @@ body.bg-black .deck-icon {
   background: transparent;
   border: none;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 9px;
   cursor: pointer;
   padding: 2px 0;
+}
+
+.latch-row .deck-icon {
+  margin-top: -1.5px;
 }
 
 .latch-cube {
@@ -1359,10 +1542,10 @@ body.bg-black .deck-icon {
 }
 
 /* ==========================================================================
-   SECTION 6: EXPORT (Compact Width + Big 3D Button + 5 Latching Format Buttons)
+   SECTION 6: EXPORT (Compact Export Trigger + 5 Square Format Cubes)
    ========================================================================== */
 .deck-col-export {
-  width: clamp(185px, 16vw, 225px);
+  width: auto;
 }
 
 .deck-col-export .deck-header-row {
@@ -1371,14 +1554,17 @@ body.bg-black .deck-icon {
 
 .export-body {
   flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 8px;
   padding-bottom: 8px;
 }
 
 .big-export-btn {
   position: relative;
+  flex: 0 0 auto;
   appearance: none;
   background: transparent;
   border: none;
@@ -1416,6 +1602,7 @@ body.bg-black .deck-icon {
   transform: skewY(45deg);
   transform-origin: top left;
   z-index: 2;
+  transition: opacity 0.08s ease;
 }
 
 .big-export-bottom {
@@ -1431,19 +1618,26 @@ body.bg-black .deck-icon {
   transform: skewX(45deg);
   transform-origin: top left;
   z-index: 2;
+  transition: opacity 0.08s ease;
 }
 
 .big-export-btn:active .big-export-front {
-  transform: translate(4px, 4px);
+  transform: translate(5px, 5px);
   background: var(--face-pressed);
 }
 
+.big-export-btn:active .big-export-right,
+.big-export-btn:active .big-export-bottom {
+  opacity: 0;
+}
+
 .export-formats-row {
+  flex: 0 0 auto;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 4px;
-  padding-top: 8px;
+  gap: 6px;
+  padding-top: 6px;
 }
 
 .format-latch {
@@ -1456,6 +1650,11 @@ body.bg-black .deck-icon {
   gap: 7px;
   cursor: pointer;
   padding: 0;
+}
+
+.format-latch .latch-cube {
+  width: 15px;
+  height: 15px;
 }
 
 .format-ext {
@@ -1486,14 +1685,4 @@ textarea,
 .format-ext {
   font-family: "Inter", sans-serif;
   font-weight: 400;
-}
-
-.light-dir-icon {
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-}
-
-.light-cube-btn.is-disabled .light-dir-icon {
-  opacity: 0.45;
 }
