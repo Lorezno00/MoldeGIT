@@ -20,10 +20,10 @@ let dynamicFontStyleEl = null;
 // LIGHT DIRECTION PRESETS (4 Diagonal Directions for High Contrast Mode)
 // ==========================================================================
 const LIGHT_DIRECTIONS = [
-  { id: 'tl', arrow: '↖', lx: -0.35, ly:  0.88, lz: 0.32, label: 'Top-Left' },
-  { id: 'tr', arrow: '↗', lx:  0.35, ly:  0.88, lz: 0.32, label: 'Top-Right' },
-  { id: 'br', arrow: '↘', lx:  0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Right' },
-  { id: 'bl', arrow: '↙', lx: -0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Left' }
+  { id: 'tl', arrow: '↖', icon: './icons/SVG/view/lightUpLeft.svg',    lx: -0.35, ly:  0.88, lz: 0.32, label: 'Top-Left' },
+  { id: 'tr', arrow: '↗', icon: './icons/SVG/view/lightUpRight.svg',   lx:  0.35, ly:  0.88, lz: 0.32, label: 'Top-Right' },
+  { id: 'br', arrow: '↘', icon: './icons/SVG/view/lightDownRight.svg', lx:  0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Right' },
+  { id: 'bl', arrow: '↙', icon: './icons/SVG/view/lightDownLeft.svg',  lx: -0.35, ly: -0.88, lz: 0.32, label: 'Bottom-Left' }
 ];
 
 // ==========================================================================
@@ -416,12 +416,11 @@ const elevatorSwitchEl = document.getElementById('elevatorSwitch');
 const btnViewOrthoEl = document.getElementById('btnViewOrtho');
 const btnViewPerspEl = document.getElementById('btnViewPersp');
 const directionDialEl = document.getElementById('directionDial');
-const hingedBrickPivotEl = document.getElementById('hingedBrickPivot');
+const knob3dSvgEl = document.getElementById('knob3dSvg');
 const valDirectionEl = document.getElementById('valDirection');
 
 const btnLightDirEl = document.getElementById('btnLightDir');
-const lightArrowGlyphEl = document.getElementById('lightArrowGlyph');
-
+const lightDirIconEl = document.getElementById('lightDirIcon');
 const aspectButtons = document.querySelectorAll('#aspectControls .latch-row');
 const btnExportEl = document.getElementById('btnExport');
 const exportFormatButtons = document.querySelectorAll('#exportFormatControls .format-latch');
@@ -1255,19 +1254,127 @@ function initCustom3DSliders() {
 }
 
 // ==========================================================================
-// 4B. CLOCKWISE 360° HINGED BRICK ROTARY KNOB WITH 45° MAGNETIC SNAP
+// 4B. TRUE 3D ORTHOGRAPHIC HINGED BRICK ROTARY KNOB (1:1 MATCH WITH STAGE)
 // ==========================================================================
 const SNAP_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315, 360];
 const SNAP_THRESHOLD_DEG = 5.5;
 
+function renderTrue3DKnob(angleDeg, isOrtho) {
+  if (!knob3dSvgEl) return;
+
+  // Estrusione assonometrica fissa del mattoncino verso basso-destra (+45° schermo)
+  const extAngle = (45 * Math.PI) / 180;
+  const extX = Math.cos(extAngle);
+  const extY = Math.sin(extAngle);
+
+  const halfW = 4.0;      // Larghezza rettangolo = 2 * halfW = 8.0px (uguale ai 4 trattini)
+  const backLen = 4.0;
+  const frontLen = 17.0;
+  const maxDepthZ = 6.0;
+  const depthZ = isOrtho ? maxDepthZ : 0.0;
+  const frontZ = isOrtho ? 0.0 : -maxDepthZ;
+
+  // Centro del quadrante (27, 27) = centro della faccia a contatto con la plancia (z = -maxDepthZ)
+  const baseCenterX = 27.0;
+  const baseCenterY = 27.0;
+  // Perno X superiore (z = 0) arretrato del vettore di estrusione
+  const pivotX = baseCenterX - maxDepthZ * extX;
+  const pivotY = baseCenterY - maxDepthZ * extY;
+
+  // 4 trattini cardinali (lunghi 8px = 2 * halfW) posti esattamente dove il lato del rettangolo a contatto con la plancia si appoggia a 0°, 90°, 180°, 270°
+  const ticksMarkup = `
+    <line x1="${(baseCenterX - halfW).toFixed(2)}" y1="${(baseCenterY - frontLen).toFixed(2)}" x2="${(baseCenterX + halfW).toFixed(2)}" y2="${(baseCenterY - frontLen).toFixed(2)}" vector-effect="non-scaling-stroke" />
+    <line x1="${(baseCenterX + frontLen).toFixed(2)}" y1="${(baseCenterY - halfW).toFixed(2)}" x2="${(baseCenterX + frontLen).toFixed(2)}" y2="${(baseCenterY + halfW).toFixed(2)}" vector-effect="non-scaling-stroke" />
+    <line x1="${(baseCenterX - halfW).toFixed(2)}" y1="${(baseCenterY + frontLen).toFixed(2)}" x2="${(baseCenterX + halfW).toFixed(2)}" y2="${(baseCenterY + frontLen).toFixed(2)}" vector-effect="non-scaling-stroke" />
+    <line x1="${(baseCenterX - frontLen).toFixed(2)}" y1="${(baseCenterY - halfW).toFixed(2)}" x2="${(baseCenterX - frontLen).toFixed(2)}" y2="${(baseCenterY + halfW).toFixed(2)}" vector-effect="non-scaling-stroke" />
+  `;
+
+  // Direzione sullo schermo identica a orthoCamera:
+  // 0° = destra (+1, 0), 90° = basso (0, +1), 180° = sinistra (-1, 0), 270° = alto (0, -1)
+  const theta = (angleDeg * Math.PI) / 180;
+  const dirScreenX = Math.cos(theta);
+  const dirScreenY = Math.sin(theta);
+
+  const perpScreenX = -dirScreenY;
+  const perpScreenY = dirScreenX;
+
+  const frontBase2D = [
+    [
+      pivotX - dirScreenX * backLen - perpScreenX * halfW,
+      pivotY - dirScreenY * backLen - perpScreenY * halfW
+    ],
+    [
+      pivotX + dirScreenX * frontLen - perpScreenX * halfW,
+      pivotY + dirScreenY * frontLen - perpScreenY * halfW
+    ],
+    [
+      pivotX + dirScreenX * frontLen + perpScreenX * halfW,
+      pivotY + dirScreenY * frontLen + perpScreenY * halfW
+    ],
+    [
+      pivotX - dirScreenX * backLen + perpScreenX * halfW,
+      pivotY - dirScreenY * backLen + perpScreenY * halfW
+    ]
+  ];
+
+  const shiftFront = maxDepthZ - Math.abs(frontZ);
+  const f2D = frontBase2D.map(([x, y]) => [
+    x + (maxDepthZ - shiftFront) * extX,
+    y + (maxDepthZ - shiftFront) * extY
+  ]);
+  const b2D = frontBase2D.map(([x, y]) => [
+    x + maxDepthZ * extX,
+    y + maxDepthZ * extY
+  ]);
+
+  const fmtPts = (pts) => pts.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ');
+
+  let svgMarkup = ticksMarkup;
+
+  if (depthZ > 0.001) {
+    const edges = [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 0]
+    ];
+
+    edges.forEach(([i, j]) => {
+      const dx = f2D[j][0] - f2D[i][0];
+      const dy = f2D[j][1] - f2D[i][1];
+      const nx = dy;
+      const ny = -dx;
+      const dot = nx * extX + ny * extY;
+
+      if (dot > 0.001) {
+        const len = Math.hypot(nx, ny) || 1;
+        const shadeClass =
+          Math.abs(nx / len) >= Math.abs(ny / len) ? 'knob-face-right' : 'knob-face-bottom';
+        svgMarkup += `<polygon class="${shadeClass}" points="${fmtPts([f2D[i], f2D[j], b2D[j], b2D[i]])}" />`;
+      }
+    });
+  }
+
+  const frontClass = isOrtho ? 'knob-face-front' : 'knob-face-pressed';
+  svgMarkup += `<polygon class="${frontClass}" points="${fmtPts(f2D)}" />`;
+
+  knob3dSvgEl.innerHTML = svgMarkup;
+}
+
 function updateDirectionBrickVisual() {
-  if (!directionDialEl || !hingedBrickPivotEl) return;
+  if (!directionDialEl) return;
 
   const isOrtho = state.viewMode === 'orthogonal';
   directionDialEl.classList.toggle('is-flattened', !isOrtho);
   directionDialEl.setAttribute('aria-disabled', String(!isOrtho));
 
-  hingedBrickPivotEl.style.transform = `rotate(${state.direction}deg)`;
+  const rotaryColEl = directionDialEl.closest('.rotary-col');
+  if (rotaryColEl) {
+    rotaryColEl.classList.toggle('is-flattened', !isOrtho);
+  }
+
+  renderTrue3DKnob(state.direction, isOrtho);
+
   if (valDirectionEl) {
     valDirectionEl.textContent = `${Math.round(state.direction)}°`;
   }
@@ -1280,12 +1387,12 @@ function initDirectionRotaryKnob() {
 
   const computeAngleFromPointer = (clientX, clientY, disableSnap = false) => {
     const rect = directionDialEl.getBoundingClientRect();
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.5;
+    const cx = rect.left + rect.width * (25 / 54);
+    const cy = rect.top + rect.height * (23.5 / 58);
     const dx = clientX - cx;
     const dy = clientY - cy;
 
-    let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
     if (deg < 0) deg += 360;
 
     if (!disableSnap) {
@@ -1300,8 +1407,16 @@ function initDirectionRotaryKnob() {
     return Math.round(deg) % 360;
   };
 
+  const endRotate = (e) => {
+    if (!isRotating) return;
+    isRotating = false;
+    if (e && e.pointerId !== undefined && directionDialEl.hasPointerCapture(e.pointerId)) {
+      directionDialEl.releasePointerCapture(e.pointerId);
+    }
+  };
+
   directionDialEl.addEventListener('pointerdown', (e) => {
-    if (state.viewMode !== 'orthogonal') return;
+    if (e.button !== 0 || state.viewMode !== 'orthogonal') return;
     e.preventDefault();
     isRotating = true;
     directionDialEl.setPointerCapture(e.pointerId);
@@ -1312,17 +1427,23 @@ function initDirectionRotaryKnob() {
 
   directionDialEl.addEventListener('pointermove', (e) => {
     if (!isRotating || state.viewMode !== 'orthogonal') return;
+    if ((e.buttons & 1) === 0) {
+      endRotate(e);
+      return;
+    }
     state.direction = computeAngleFromPointer(e.clientX, e.clientY, e.altKey);
     updateDirectionBrickVisual();
     renderScene();
   });
 
-  const endRotate = () => {
-    isRotating = false;
-  };
-
   directionDialEl.addEventListener('pointerup', endRotate);
   directionDialEl.addEventListener('pointercancel', endRotate);
+  directionDialEl.addEventListener('lostpointercapture', () => {
+    isRotating = false;
+  });
+  window.addEventListener('blur', () => {
+    isRotating = false;
+  });
 
   directionDialEl.addEventListener('keydown', (e) => {
     if (state.viewMode !== 'orthogonal') return;
@@ -1339,17 +1460,17 @@ function initDirectionRotaryKnob() {
     }
   });
 }
-
 // ==========================================================================
 // 4C. LIGHT DIRECTION CUBE BUTTON (ACTIVE ONLY IN HIGH CONTRAST MODE)
 // ==========================================================================
 function updateLightDirectionUI() {
-  if (!btnLightDirEl || !lightArrowGlyphEl) return;
+  if (!btnLightDirEl || !lightDirIconEl) return;
 
   const isHighContrast = state.colorMode === 'bw';
   const currentLight = LIGHT_DIRECTIONS[state.lightDirIndex] || LIGHT_DIRECTIONS[0];
 
-  lightArrowGlyphEl.textContent = currentLight.arrow;
+  lightDirIconEl.src = currentLight.icon;
+  lightDirIconEl.alt = `Light Direction: ${currentLight.label}`;
   btnLightDirEl.disabled = !isHighContrast;
   btnLightDirEl.classList.toggle('is-disabled', !isHighContrast);
   btnLightDirEl.setAttribute('aria-disabled', String(!isHighContrast));

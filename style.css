@@ -3,10 +3,9 @@
    ========================================================================== */
 :root {
   --deck-height: 235px;
-  --ink: #111111;
+  --ink: #000000;
   --paper: #ffffff;
-  --shade-mid: #b8b8b8;
-  --shade-dark: #4a4a4a;
+  --gray-ui: #ebebeb; /* <-- UNICO GRIGIO CENTRALIZZATO PER TUTTA L'INTERFACCIA */
   --accent-orange: #ff6a01;
   --extrude: 4px;
   --stroke: 0.75pt;
@@ -39,22 +38,23 @@ body.aspect-outline {
   --face-front: #ffffff;
   --face-right: #ffffff;
   --face-bottom: #ffffff;
-  --face-pressed: #f2f2f2;
+  --face-pressed: var(--gray-ui);
   --well-bg: #ffffff;
 }
 
 /* Inverted Dark Theme when Canvas Background is Black (NEG \ POS) */
 body.bg-black {
-  --ink: #f2f2f2;
-  --paper: #0a0a0a;
+  --ink: #ffffff;
+  --paper: #000000;
+  --gray-ui: #888888; /* <-- Stesso grigio unico anche in modalità negativa */
 }
 
 body.bg-black.aspect-outline {
-  --face-front: #0a0a0a;
-  --face-right: #0a0a0a;
-  --face-bottom: #0a0a0a;
-  --face-pressed: #1a1a1a;
-  --well-bg: #0a0a0a;
+  --face-front: #000000;
+  --face-right: #000000;
+  --face-bottom: #000000;
+  --face-pressed: var(--gray-ui);
+  --well-bg: #000000;
 }
 
 .app-shell {
@@ -235,8 +235,8 @@ body.bg-black.aspect-outline {
   bottom: 10px;
   right: 16px;
   font-size: 10.5px;
-  color: var(--ink);
-  opacity: 0.52;
+  color: var(--gray-ui);
+  opacity: 1;
   letter-spacing: 0.02em;
   pointer-events: none;
   text-align: right;
@@ -1153,14 +1153,24 @@ body.bg-black .deck-icon {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 2px;
+}
+
+.dial-top-icon {
+  flex-shrink: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.rotary-col.is-flattened .dial-top-icon {
+  opacity: 0.45;
 }
 
 .rotary-dial {
   position: relative;
-  width: 50px;
-  height: 58px;
+  width: 54px;
+  height: 54px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1172,118 +1182,57 @@ body.bg-black .deck-icon {
   cursor: grabbing;
 }
 
-.dial-tick {
-  position: absolute;
-  background: var(--ink);
-  pointer-events: none;
-}
-
-.dial-tick-top {
-  top: 4px;
-  left: 50%;
-  width: 6px;
-  height: var(--stroke);
-  transform: translateX(-50%);
-}
-
-.dial-tick-right {
-  right: 2px;
-  top: 46%;
-  width: var(--stroke);
-  height: 6px;
-  transform: translateY(-50%);
-}
-
-.dial-arc-arrow {
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 26px;
-  height: 9px;
-  color: var(--ink);
-  pointer-events: none;
-}
-
-.hinged-brick-pivot {
-  position: relative;
-  width: 20px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform-origin: 25% 50%;
-  transition: transform 0.06s linear;
-}
-
-.hinged-brick {
-  position: relative;
-  width: 8px;
-  height: 21px;
-  transition: all 0.22s ease;
-}
-
-.brick-front {
-  position: absolute;
-  inset: 0;
-  background: var(--face-front);
-  border: var(--stroke) solid var(--ink);
-  z-index: 3;
-}
-
-.brick-side {
-  position: absolute;
-  top: 0;
-  left: 100%;
-  width: 5px;
-  height: 100%;
-  background: var(--face-right);
-  border-top: var(--stroke) solid var(--ink);
-  border-right: var(--stroke) solid var(--ink);
-  border-bottom: var(--stroke) solid var(--ink);
-  transform: skewY(42deg);
-  transform-origin: top left;
-  z-index: 2;
-  transition: width 0.2s ease, opacity 0.2s ease;
-}
-
-.brick-bottom {
-  position: absolute;
-  top: 100%;
-  left: 0;
+.knob-3d-svg {
   width: 100%;
-  height: 4px;
-  background: var(--face-bottom);
-  border-left: var(--stroke) solid var(--ink);
-  border-right: var(--stroke) solid var(--ink);
-  border-bottom: var(--stroke) solid var(--ink);
-  transform: skewX(48deg);
-  transform-origin: top left;
-  z-index: 2;
-  transition: height 0.2s ease, opacity 0.2s ease;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.knob-3d-svg line {
+  stroke: var(--ink);
+  stroke-width: var(--stroke);
+  stroke-linecap: butt;
+}
+
+.knob-3d-svg polygon {
+  stroke: var(--ink);
+  stroke-width: var(--stroke);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.knob-3d-svg .knob-face-front {
+  fill: var(--face-front);
+}
+
+.knob-3d-svg .knob-face-right {
+  fill: var(--face-right);
+}
+
+.knob-3d-svg .knob-face-bottom {
+  fill: var(--face-bottom);
+}
+
+.knob-3d-svg .knob-face-pressed {
+  fill: var(--gray-ui);
 }
 
 .rotary-dial.is-flattened {
   cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.rotary-dial.is-flattened .brick-side {
-  width: 0;
-  opacity: 0;
-}
-
-.rotary-dial.is-flattened .brick-bottom {
-  height: 0;
-  opacity: 0;
-}
-
-.rotary-dial.is-flattened .brick-front {
-  background: transparent;
-  border-style: dashed;
+  opacity: 1;
 }
 
 /* 4c: Light Direction Cubic Button */
+.light-dir-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--extrude) var(--extrude) 0;
+}
+
+/* 4c: Light Direction Cubic Button (Icona esattamente --icon-size = 24px) */
 .light-dir-col {
   display: flex;
   align-items: center;
@@ -1296,8 +1245,8 @@ body.bg-black .deck-icon {
   appearance: none;
   background: transparent;
   border: none;
-  width: 24px;
-  height: 24px;
+  width: calc(var(--icon-size) + 8px);
+  height: calc(var(--icon-size) + 8px);
   cursor: pointer;
   color: var(--ink);
   transition: opacity 0.16s ease;
@@ -1315,11 +1264,10 @@ body.bg-black .deck-icon {
   transition: opacity 0.08s ease;
 }
 
-.light-arrow-glyph {
-  font-size: 13px;
-  line-height: 1;
-  color: var(--ink);
-  display: block;
+.light-dir-icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  pointer-events: none;
 }
 
 .light-cube-btn:not(.is-disabled):active .cube-front {
@@ -1333,12 +1281,23 @@ body.bg-black .deck-icon {
 }
 
 .light-cube-btn.is-disabled {
-  opacity: 0.3;
+  opacity: 1;
+  color: var(--gray-ui);
   cursor: not-allowed;
+}
+
+.light-cube-btn.is-disabled .cube-front,
+.light-cube-btn.is-disabled .cube-right,
+.light-cube-btn.is-disabled .cube-bottom {
+  border-color: var(--gray-ui);
 }
 
 .light-cube-btn.is-disabled .cube-front {
   border-style: dashed;
+}
+
+.light-cube-btn.is-disabled .light-dir-icon {
+  opacity: 0.45;
 }
 
 /* ==========================================================================
@@ -1524,8 +1483,17 @@ textarea,
 .drawer-close,
 .tiny-val,
 .slider-val-input,
-.format-ext,
-.light-arrow-glyph {
+.format-ext {
   font-family: "Inter", sans-serif;
   font-weight: 400;
+}
+
+.light-dir-icon {
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.light-cube-btn.is-disabled .light-dir-icon {
+  opacity: 0.45;
 }

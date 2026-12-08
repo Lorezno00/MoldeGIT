@@ -366,26 +366,13 @@
             <!-- 4b & 4c: Top Hinged Brick Knob + Bottom Light Direction Cube Button -->
             <div class="view-right-col">
               <div class="rotary-col">
+                <img class="deck-icon dial-top-icon" id="dialTopIcon" src="./icons/SVG/view/orthoDirection.svg" alt="Orthogonal Direction" title="Orthogonal Direction" />
+
                 <div class="rotary-dial" id="directionDial" role="slider" tabindex="0" aria-label="Orthogonal Direction">
-                  <span class="dial-tick dial-tick-top"></span>
-                  <span class="dial-tick dial-tick-right"></span>
-
-                  <!-- Side-hinged rotating brick -->
-                  <div class="hinged-brick-pivot" id="hingedBrickPivot">
-                    <div class="hinged-brick" id="hingedBrick">
-                      <span class="brick-front"></span>
-                      <span class="brick-side"></span>
-                      <span class="brick-bottom"></span>
-                    </div>
-                  </div>
-
-                  <!-- Curved double-arrow hint below -->
-                  <svg class="dial-arc-arrow" viewBox="0 0 28 10" aria-hidden="true">
-                    <path d="M 3 3 Q 14 8 25 3" fill="none" stroke="currentColor" stroke-width="0.9" />
-                    <path d="M 5 1.5 L 2.5 3 L 4.5 5" fill="none" stroke="currentColor" stroke-width="0.9" />
-                    <path d="M 23 1.5 L 25.5 3 L 23.5 5" fill="none" stroke="currentColor" stroke-width="0.9" />
-                  </svg>
+                  <!-- Real 3D Orthographic Projected Brick SVG + Exact Flush Cardinal Ticks -->
+                  <svg class="knob-3d-svg" id="knob3dSvg" viewBox="0 0 54 54" aria-hidden="true"></svg>
                 </div>
+
                 <span class="tiny-val" id="valDirection" title="Click to type angle">50°</span>
               </div>
 
@@ -400,7 +387,7 @@
                   aria-label="Light Direction"
                 >
                   <span class="cube-front">
-                    <span class="light-arrow-glyph" id="lightArrowGlyph">↖</span>
+                    <img class="deck-icon light-dir-icon" id="lightDirIcon" src="./icons/SVG/view/lightUpLeft.svg" alt="Light Direction" />
                   </span>
                   <span class="cube-right"></span>
                   <span class="cube-bottom"></span>
