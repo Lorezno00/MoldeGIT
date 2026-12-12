@@ -42,11 +42,11 @@ body.aspect-outline {
   --well-bg: #ffffff;
 }
 
-/* Inverted Dark Theme when Canvas Background is Black (NEG \ POS) */
+/* Inverted Dark Theme when Canvas Background is Black (POS \ NEG) */
 body.bg-black {
   --ink: #ffffff;
   --paper: #000000;
-  --gray-ui: #888888; /* <-- Stesso grigio unico anche in modalità negativa */
+  --gray-ui: #888888;
 }
 
 body.bg-black.aspect-outline {
@@ -339,7 +339,7 @@ body.bg-black.aspect-outline {
   font-size: 13px;
   color: var(--ink);
   opacity: 1;
-  border: var(--stroke) var(--ink);
+  border: var(--stroke) solid var(--ink);
   padding: 10px 18px;
   pointer-events: none;
 }

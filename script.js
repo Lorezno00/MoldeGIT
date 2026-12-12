@@ -4,13 +4,36 @@
  * ==========================================================================
  */
 
-const DEFAULT_FONT_ENTRY = {
-  id: 'default-rom-black',
-  name: 'ABCROMTrial-Black.otf',
-  sizeLabel: 'Default',
-  localPath: './fonts/ROM/ABC ROM/ABCROMTrial-Black.otf',
-  fallbackUrl: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/archivoblack/ArchivoBlack-Regular.ttf'
-};
+const DEFAULT_FONT_ENTRIES = [
+  {
+    id: 'default-rom-regular',
+    name: 'ABCROMTrial-Regular.otf',
+    sizeLabel: 'Default',
+    localPath: './fonts/ROM/ABC ROM/ABCROMTrial-Regular.otf',
+    fallbackUrl: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf'
+  },
+  {
+    id: 'default-synt-regular',
+    name: 'ABCSyntTrial-Regular.otf',
+    sizeLabel: 'Default',
+    localPath: './fonts/Synt/ABC Synt/ABCSyntTrial-Regular.otf',
+    fallbackUrl: null
+  },
+  {
+    id: 'default-asfalt-regular',
+    name: 'ABCAsfaltTrial-Regular.otf',
+    sizeLabel: 'Default',
+    localPath: './fonts/Asfalt/ABC Asfalt/ABCAsfaltTrial-Regular.otf',
+    fallbackUrl: null
+  },
+  {
+    id: 'default-stefan-simple',
+    name: 'ABCStefanTrial-Simple.otf',
+    sizeLabel: 'Default',
+    localPath: './fonts/Stefan/ABC Stefan/ABCStefanTrial-Simple.otf',
+    fallbackUrl: null
+  }
+];
 
 const fontDrawers = [];
 let activeFontId = null;
@@ -78,7 +101,7 @@ const DEFAULT_STATE = {
   twist: 0,               // deg (-180..180)
   taper: 0,               // % (-90..90)
   direction: 50,          // deg (0..360)
-  blockSpacing: 25,       // pt (2b: Type Spacing)
+  blockSpacing: 0,        // pt (2b: Type Spacing — 0 di default per blocco unito)
   lineSpacing: 50,        // pt (2c: Type Interline)
   strokeWidth: 0.75,      // pt (2d: General Stroke)
   fontSize: 116           // pt (2a: Type Size)
@@ -314,11 +337,23 @@ function pruneStaleOverrides() {
 
 function getEffectiveBlockParams(charIdx) {
   const bOv = blockOverrides.get(charIdx);
+  const ch = state.text[charIdx] || '';
+
+  let effectiveWidth = state.blockWidth;
+  if (bOv && bOv.blockWidth !== undefined) {
+    effectiveWidth = bOv.blockWidth;
+  } else if (isPunctuationChar(ch)) {
+    const punctWidthPt = getDefaultPunctuationWidthPt(ch);
+    if (punctWidthPt !== null) {
+      effectiveWidth = Math.min(state.blockWidth, punctWidthPt);
+    }
+  }
+
   return {
-    blockWidth: bOv && bOv.blockWidth !== undefined ? bOv.blockWidth : state.blockWidth,
-    depth:      bOv && bOv.depth !== undefined      ? bOv.depth      : state.depth,
-    twist:      bOv && bOv.twist !== undefined      ? bOv.twist      : state.twist,
-    taper:      bOv && bOv.taper !== undefined      ? bOv.taper      : state.taper
+    blockWidth: effectiveWidth,
+    depth:      bOv && bOv.depth !== undefined ? bOv.depth : state.depth,
+    twist:      bOv && bOv.twist !== undefined ? bOv.twist : state.twist,
+    taper:      bOv && bOv.taper !== undefined ? bOv.taper : state.taper
   };
 }
 
@@ -450,7 +485,7 @@ const btnAboutEl = document.getElementById('btnAbout');
 const aboutDropdownEl = document.getElementById('aboutDropdown');
 
 // ==========================================================================
-// THREE.JS SCENE & UNIFORM LINE SHADERS
+// THREE.JS SCENE & UNIFORM LINE + SMOOTH SHADING SHADERS
 // ==========================================================================
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -470,6 +505,85 @@ scene.add(rootGroup);
 const orthoCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, -2000, 2000);
 const perspCamera = new THREE.PerspectiveCamera(38, 1, 35, 4500);
 
+const SOLID_VERTEX_SHADER = `
+  attribute vec3 aFaceNormal;
+  attribute float aFaceType; // 0 = wall, 1 = front, 2 = back
+
+  varying vec3 vNormalObj;
+  varying float vFaceType;
+
+  void main() {
+    vNormalObj = aFaceNormal;
+    vFaceType = aFaceType;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const SOLID_FRAGMENT_SHADER = `
+  uniform int uColorMode;     // 0 = flat, 1 = grayscale, 2 = bw
+  uniform int uIsDarkBg;      // 0 = white bg, 1 = black bg
+  uniform vec3 uLightDir;
+
+  varying vec3 vNormalObj;
+  varying float vFaceType;
+
+  void main() {
+    float tone = 1.0;
+
+    if (uColorMode == 0) {
+      tone = (uIsDarkBg == 1) ? 0.0 : 1.0;
+    } else {
+      vec3 n = normalize(vNormalObj);
+      vec3 l = normalize(uLightDir);
+      float d = dot(n, l);
+
+      if (uColorMode == 2) {
+        if (vFaceType > 0.5 && vFaceType < 1.5) {
+          tone = 1.0;
+        } else if (vFaceType > 1.5) {
+          tone = 0.0;
+        } else {
+          float aa = fwidth(d) * 0.75;
+          tone = smoothstep(0.04 - aa, 0.04 + aa, d);
+        }
+      } else {
+        if (vFaceType > 0.5 && vFaceType < 1.5) {
+          tone = 1.0;
+        } else if (vFaceType > 1.5) {
+          tone = 0.08;
+        } else {
+          float normD = clamp((d + 1.0) * 0.5, 0.0, 1.0);
+          tone = 0.10 + 0.78 * pow(normD, 1.35);
+        }
+      }
+
+      if (uIsDarkBg == 1) {
+        tone = 1.0 - tone;
+      }
+    }
+
+    gl_FragColor = vec4(vec3(tone), 1.0);
+  }
+`;
+
+const sharedSolidMaterial = new THREE.ShaderMaterial({
+  uniforms: {
+    uColorMode: { value: 0 },
+    uIsDarkBg:  { value: 0 },
+    uLightDir:  { value: new THREE.Vector3(-0.35, 0.88, 0.32).normalize() }
+  },
+  vertexShader: SOLID_VERTEX_SHADER,
+  fragmentShader: SOLID_FRAGMENT_SHADER,
+  side: THREE.FrontSide,
+  depthTest: true,
+  depthWrite: true,
+  polygonOffset: true,
+  polygonOffsetFactor: 0.5,
+  polygonOffsetUnits: 0.5
+});
+
+// Generous depth bias on visible edges so grazing curved silhouettes never get
+// clipped/dashed by their own adjacent curved triangles.
 const LINE_VERTEX_SHADER = `
   uniform float uStrokeWidth;
   uniform vec2 uResolution;
@@ -486,17 +600,21 @@ const LINE_VERTEX_SHADER = `
     vec4 viewThis = modelViewMatrix * vec4(position, 1.0);
     vec4 viewOther = modelViewMatrix * vec4(aOtherPos, 1.0);
 
+    float strokeScale = clamp(uStrokeWidth / 2.0, 0.7, 2.2);
+
     if (projectionMatrix[3][3] < 0.5) {
-      viewThis.xyz += normalize(-viewThis.xyz) * 0.85;
-      viewOther.xyz += normalize(-viewOther.xyz) * 0.85;
+      float perspBias = 0.55 + 0.22 * strokeScale;
+      viewThis.xyz += normalize(-viewThis.xyz) * perspBias;
+      viewOther.xyz += normalize(-viewOther.xyz) * perspBias;
     }
 
     vec4 clipThis = projectionMatrix * viewThis;
     vec4 clipOther = projectionMatrix * viewOther;
 
     if (projectionMatrix[3][3] >= 0.5) {
-      clipThis.z -= 0.00085;
-      clipOther.z -= 0.00085;
+      float orthoBias = 0.00028 + 0.00009 * strokeScale;
+      clipThis.z -= orthoBias;
+      clipOther.z -= orthoBias;
     }
 
     vec2 ndcThis = clipThis.xy / clipThis.w;
@@ -568,6 +686,16 @@ const selectedLineMaterial = new THREE.ShaderMaterial({
   depthWrite: false
 });
 
+function syncSolidShaderUniforms() {
+  const isBlack = state.bgMode === 'black';
+  const modeInt = state.colorMode === 'bw' ? 2 : state.colorMode === 'grayscale' ? 1 : 0;
+  const activeLight = LIGHT_DIRECTIONS[state.lightDirIndex] || LIGHT_DIRECTIONS[0];
+
+  sharedSolidMaterial.uniforms.uColorMode.value = modeInt;
+  sharedSolidMaterial.uniforms.uIsDarkBg.value = isBlack ? 1 : 0;
+  sharedSolidMaterial.uniforms.uLightDir.value.set(activeLight.lx, activeLight.ly, activeLight.lz).normalize();
+}
+
 function applyCanvasTheme() {
   const isBlack = state.bgMode === 'black';
   const isBW = state.colorMode === 'bw';
@@ -579,6 +707,7 @@ function applyCanvasTheme() {
   renderer.setClearColor(bgHex, 1);
   scene.background.setHex(bgHex);
   sharedLineMaterial.uniforms.uColor.value.setHex(strokeHex);
+  syncSolidShaderUniforms();
 
   stageEl.classList.toggle('bg-black', isBlack);
   document.body.classList.toggle('bg-black', isBlack);
@@ -707,32 +836,40 @@ function loadFontFromUrl(url) {
   });
 }
 
-async function initDefaultFont() {
-  let loadedObj = null;
-  let loadedUrl = null;
-  try {
-    loadedObj = await loadFontFromUrl(DEFAULT_FONT_ENTRY.localPath);
-    loadedUrl = DEFAULT_FONT_ENTRY.localPath;
-  } catch (_) {
+async function initDefaultFonts() {
+  for (const entry of DEFAULT_FONT_ENTRIES) {
+    let loadedObj = null;
+    let loadedUrl = null;
     try {
-      loadedObj = await loadFontFromUrl(DEFAULT_FONT_ENTRY.fallbackUrl);
-      loadedUrl = DEFAULT_FONT_ENTRY.fallbackUrl;
-    } catch (err) {
-      console.error('Failed to load default font:', err);
+      loadedObj = await loadFontFromUrl(entry.localPath);
+      loadedUrl = entry.localPath;
+    } catch (_) {
+      if (entry.fallbackUrl) {
+        try {
+          loadedObj = await loadFontFromUrl(entry.fallbackUrl);
+          loadedUrl = entry.fallbackUrl;
+        } catch (err) {
+          console.error(`Failed to load default font (${entry.name}):`, err);
+        }
+      }
+    }
+
+    if (loadedObj) {
+      const fontFaceFamily = registerWebFontFace(entry.id, loadedUrl);
+      fontDrawers.push({
+        id: entry.id,
+        name: entry.name,
+        sizeLabel: entry.sizeLabel,
+        fontObj: loadedObj,
+        fontFaceFamily
+      });
     }
   }
 
-  if (loadedObj) {
-    const fontFaceFamily = registerWebFontFace(DEFAULT_FONT_ENTRY.id, loadedUrl);
-    fontDrawers.push({
-      id: DEFAULT_FONT_ENTRY.id,
-      name: DEFAULT_FONT_ENTRY.name,
-      sizeLabel: DEFAULT_FONT_ENTRY.sizeLabel,
-      fontObj: loadedObj,
-      fontFaceFamily
-    });
-    activeFontId = DEFAULT_FONT_ENTRY.id;
+  if (fontDrawers.length > 0) {
+    activeFontId = fontDrawers[0].id;
   }
+
   renderFontDrawers();
   applyActiveFontToTextWell();
 }
@@ -952,7 +1089,7 @@ function initPanelHeightResizer() {
     document.body.style.cursor = 'ns-resize';
   });
 
- deckResizerEl.addEventListener('pointermove', (e) => {
+  deckResizerEl.addEventListener('pointermove', (e) => {
     if (!isDragging) return;
     const deltaY = startY - e.clientY;
     const minH = 266;
@@ -1281,7 +1418,7 @@ function renderTrue3DKnob(angleDeg, isActive3D, targetSvgEl = knob3dSvgEl, isCar
   const extX = Math.cos(extAngle);
   const extY = Math.sin(extAngle);
 
-  const halfW = 4.0;      // Lunghezza stanghetta = 2 * halfW = 8.0px (identica al lato corto del rettangolo)
+  const halfW = 4.0;
   const backLen = 4.0;
   const frontLen = 17.0;
   const maxDepthZ = 6.0;
@@ -1293,7 +1430,6 @@ function renderTrue3DKnob(angleDeg, isActive3D, targetSvgEl = knob3dSvgEl, isCar
   const pivotX = baseCenterX - maxDepthZ * extX;
   const pivotY = baseCenterY - maxDepthZ * extY;
 
-  // I trattini vengono generati e mostrati SOLO quando la manopola è attiva (isActive3D === true)
   const tickAngles = isCardinalTicks ? [0, 90, 180, 270] : [45, 135, 225, 315];
   const ticksMarkup = isActive3D
     ? tickAngles
@@ -1486,13 +1622,13 @@ function initDirectionRotaryKnob() {
     }
   });
 }
+
 // ==========================================================================
 // 4C. 3D LIGHT DIRECTION ROTARY KNOB (GRAYSCALE & HIGH CONTRAST, 4 CORNERS)
 // ==========================================================================
 function isLightControlEnabled() {
   return state.colorMode === 'grayscale' || state.colorMode === 'bw';
 }
-
 
 function updateLightDirectionUI() {
   if (!lightDirectionDialEl) return;
@@ -1528,8 +1664,9 @@ function initLightDirectionButton() {
     if (!isLightControlEnabled()) return;
     if (state.lightDirIndex === nextIdx) return;
     state.lightDirIndex = nextIdx;
+    syncSolidShaderUniforms();
     updateLightDirectionUI();
-    rebuildScene();
+    renderScene();
   };
 
   const computeSnappedLightIndex = (clientX, clientY) => {
@@ -1592,9 +1729,6 @@ function initLightDirectionButton() {
 }
 
 // ==========================================================================
-// 6-TOP. 3D TRI-AXIS COMPASS GIZMO (MATCHES GIZMO.SVG & CAMERA RIG)
-// ==========================================================================
-// ==========================================================================
 // 6-TOP. 3D TRI-AXIS COMPASS GIZMO (PERSPECTIVE ONLY, COVERED IN ORTHOGONAL)
 // ==========================================================================
 function render3DCompassGizmo() {
@@ -1614,7 +1748,6 @@ function render3DCompassGizmo() {
   updateGizmoAxesUI();
   updateZoomSliderUI();
 
-  // Usa sempre gli angoli della camera prospettica (nessuno scatto ortogonale)
   const theta = cameraRig.theta;
   const phi   = cameraRig.phi;
 
@@ -1623,12 +1756,10 @@ function render3DCompassGizmo() {
   const sinTheta = Math.sin(theta);
   const cosTheta = Math.cos(theta);
 
-  // Vettore dal target verso la camera (identico a perspCamera.position)
   const fx = sinPhi * sinTheta;
   const fy = cosPhi;
   const fz = sinPhi * cosTheta;
 
-  // Base camera Three.js lookAt(target)
   const rx = cosTheta;
   const ry = 0;
   const rz = -sinTheta;
@@ -1637,7 +1768,6 @@ function render3DCompassGizmo() {
   const uy = -(rz * fx - rx * fz);
   const uz = -(rx * fy - ry * fx);
 
-  // Applica il roll sull'asse Z anche agli assi schermo del gizmo
   const cosR = Math.cos(cameraRig.roll);
   const sinR = Math.sin(cameraRig.roll);
   const rRollX = rx * cosR + ux * sinR;
@@ -1647,13 +1777,12 @@ function render3DCompassGizmo() {
   const uRollY = -ry * sinR + uy * cosR;
   const uRollZ = -rz * sinR + uz * cosR;
 
-  // 7 voxel cubici da 12x12x12 (spessore = 12px come .elevator-shaft)
   const s = 12.0;
   const voxels = [
-    [0, 0, 0],            // Nodo centrale
-    [1, 0, 0], [2, 0, 0], // Braccio X (destra)
-    [0, 1, 0], [0, 2, 0], // Braccio Y (alto)
-    [0, 0, 1], [0, 0, 2]  // Braccio Z (avanti)
+    [0, 0, 0],
+    [1, 0, 0], [2, 0, 0],
+    [0, 1, 0], [0, 2, 0],
+    [0, 0, 1], [0, 0, 2]
   ];
 
   const occupied = new Set(voxels.map(([vx, vy, vz]) => `${vx},${vy},${vz}`));
@@ -1677,12 +1806,12 @@ function render3DCompassGizmo() {
   const lLen = Math.hypot(lx, ly, lz);
 
   const faceDefs = [
-    { dir: [ 1,  0,  0], idx: [1, 2, 6, 5] }, // +X
-    { dir: [-1,  0,  0], idx: [0, 4, 7, 3] }, // -X
-    { dir: [ 0,  1,  0], idx: [3, 7, 6, 2] }, // +Y
-    { dir: [ 0, -1,  0], idx: [0, 1, 5, 4] }, // -Y
-    { dir: [ 0,  0,  1], idx: [4, 5, 6, 7] }, // +Z
-    { dir: [ 0,  0, -1], idx: [0, 3, 2, 1] }  // -Z
+    { dir: [ 1,  0,  0], idx: [1, 2, 6, 5] },
+    { dir: [-1,  0,  0], idx: [0, 4, 7, 3] },
+    { dir: [ 0,  1,  0], idx: [3, 7, 6, 2] },
+    { dir: [ 0, -1,  0], idx: [0, 1, 5, 4] },
+    { dir: [ 0,  0,  1], idx: [4, 5, 6, 7] },
+    { dir: [ 0,  0, -1], idx: [0, 3, 2, 1] }
   ];
 
   const renderPrimitives = [];
@@ -1803,11 +1932,8 @@ function normalizeAngleDeg180(deg) {
 }
 
 function getCameraAxisAnglesDeg() {
-  // X = Pitch / elevazione rispetto all'orizzonte (-85° .. +85°)
   const xDeg = normalizeAngleDeg180(((Math.PI * 0.5 - cameraRig.phi) * 180) / Math.PI);
-  // Y = Yaw / rotazione azimutale (-180° .. +180°)
   const yDeg = normalizeAngleDeg180((cameraRig.theta * 180) / Math.PI);
-  // Z = Roll intorno all'asse di vista (-180° .. +180°)
   const zDeg = normalizeAngleDeg180((cameraRig.roll * 180) / Math.PI);
   return { xDeg, yDeg, zDeg };
 }
@@ -1837,17 +1963,14 @@ function snapCameraToAxis(axis) {
   if (state.viewMode !== 'perspective') return;
 
   if (axis === 'x') {
-    // Vista allineata sull'asse X (+X)
     cameraRig.theta = Math.PI * 0.5;
     cameraRig.phi = Math.PI * 0.5;
     cameraRig.roll = 0;
   } else if (axis === 'y') {
-    // Vista allineata sull'asse Y (dall'alto +Y)
     cameraRig.theta = 0;
     cameraRig.phi = 0.08;
     cameraRig.roll = 0;
   } else if (axis === 'z') {
-    // Vista allineata sull'asse Z (frontale +Z)
     cameraRig.theta = 0;
     cameraRig.phi = Math.PI * 0.5;
     cameraRig.roll = 0;
@@ -1859,7 +1982,6 @@ function snapCameraToAxis(axis) {
 function bindAxisValueClickToZeroAndEdit(valEl, spec) {
   if (!valEl) return;
 
-  // Click singolo: riporta subito a 0° quell'asse e aggiorna scena + gizmo + altri valori
   valEl.addEventListener('click', (e) => {
     e.stopPropagation();
     if (state.viewMode !== 'perspective') return;
@@ -1867,7 +1989,6 @@ function bindAxisValueClickToZeroAndEdit(valEl, spec) {
     spec.applyValue(0);
   });
 
-  // Doppio click: apre l'input numerico inline per scrivere un angolo specifico
   valEl.addEventListener('dblclick', (e) => {
     e.stopPropagation();
     if (state.viewMode !== 'perspective') return;
@@ -2052,59 +2173,16 @@ function initZoomSlider() {
   });
 }
 
-function initGizmoAxisControls() {
-  const axisButtons = [
-    { el: btnSnapAxisXEl, axis: 'x' },
-    { el: btnSnapAxisYEl, axis: 'y' },
-    { el: btnSnapAxisZEl, axis: 'z' }
-  ];
-
-  axisButtons.forEach(({ el, axis }) => {
-    if (!el) return;
-    el.addEventListener('click', () => {
-      if (state.viewMode !== 'perspective') return;
-      el.classList.add('is-snapping');
-      snapCameraToAxis(axis);
-      setTimeout(() => el.classList.remove('is-snapping'), 140);
-    });
-  });
-
-  makeInlineEditableValue(valAxisXEl, {
-    getValue: () => getCameraAxisAnglesDeg().xDeg,
-    getBounds: () => ({ min: -85, max: 85, step: 1, decimals: 0 }),
-    applyValue: (deg) => {
-      if (state.viewMode !== 'perspective') return;
-      cameraRig.phi = Math.PI * 0.5 - (deg * Math.PI) / 180;
-      renderScene();
-    }
-  });
-
-  makeInlineEditableValue(valAxisYEl, {
-    getValue: () => getCameraAxisAnglesDeg().yDeg,
-    getBounds: () => ({ min: -180, max: 180, step: 1, decimals: 0 }),
-    applyValue: (deg) => {
-      if (state.viewMode !== 'perspective') return;
-      cameraRig.theta = (deg * Math.PI) / 180;
-      renderScene();
-    }
-  });
-
-  makeInlineEditableValue(valAxisZEl, {
-    getValue: () => getCameraAxisAnglesDeg().zDeg,
-    getBounds: () => ({ min: -180, max: 180, step: 1, decimals: 0 }),
-    applyValue: (deg) => {
-      if (state.viewMode !== 'perspective') return;
-      cameraRig.roll = (deg * Math.PI) / 180;
-      renderScene();
-    }
-  });
-}
 // ==========================================================================
 // 2D GLYPH NEGATIVE SPACE BOOLEAN ENGINE
 // ==========================================================================
 const CLIPPER_SCALE = 1000;
 
-function sampleGlyphContours(path, curveSteps = 22) {
+function isPunctuationChar(char) {
+  return /^[.,:;!?'"‘’“”\-–—_·•/\\()\[\]{}*+=@#&%¡¿…]$/.test(char);
+}
+
+function sampleGlyphContours(path, curveSteps = 44) {
   const contours = [];
   let current = [];
   let cx = 0;
@@ -2313,6 +2391,19 @@ function getGlyphInkWidthClipper(font, char, fontSizePx, metrics) {
   return width;
 }
 
+function getDefaultPunctuationWidthPt(char) {
+  const activeFont = getActiveFontObj();
+  if (!activeFont) return null;
+
+  const fontSizePx = ptToScenePx(state.fontSize);
+  const metrics = getFontBlockMetrics(activeFont, fontSizePx);
+  const inkW = getGlyphInkWidthClipper(activeFont, char, fontSizePx, metrics);
+  const baseInk = inkW > 0 ? inkW : metrics.fallbackGlyphWidth * 0.25;
+  const sidePad = Math.max(metrics.minSidePadding * 1.45, baseInk * 0.55);
+  const targetPx = (baseInk + sidePad * 2) / CLIPPER_SCALE;
+  return Math.max(14, Math.round(scenePxToPt(targetPx) * 2) / 2);
+}
+
 function getMinBlockWidthPtForChars(chars) {
   const activeFont = getActiveFontObj();
   if (!activeFont) return 45;
@@ -2339,7 +2430,9 @@ function getMinBlockWidthPtForChars(chars) {
 }
 
 function getMinBlockWidthPt() {
-  return getMinBlockWidthPtForChars(Array.from(state.text));
+  const nonPunctChars = Array.from(state.text).filter((ch) => !isPunctuationChar(ch));
+  const pool = nonPunctChars.length > 0 ? nonPunctChars : Array.from(state.text);
+  return getMinBlockWidthPtForChars(pool);
 }
 
 function enforceBlockWidthConstraints() {
@@ -2487,7 +2580,7 @@ function getGlyphNegativeProfile(font, char, fontSizePx, blockWidthPx) {
   const blockW = Math.max(4 * CLIPPER_SCALE, Math.round(blockWidthPx * CLIPPER_SCALE));
   const glyph = font.charToGlyph(char);
   const path = glyph.getPath(0, 0, fontSizePx);
-  const rawContours = sampleGlyphContours(path, 22);
+  const rawContours = sampleGlyphContours(path, 44);
 
   if (rawContours.length === 0) {
     const emptyData = {
@@ -2512,14 +2605,19 @@ function getGlyphNegativeProfile(font, char, fontSizePx, blockWidthPx) {
   const rectMinX = Math.round(glyphCenterX - blockW / 2);
   const rectMaxX = Math.round(glyphCenterX + blockW / 2);
 
+  const isPunctuation = isPunctuationChar(char);
   const isLowercaseOrSmall =
-    (char >= 'a' && char <= 'z') ||
-    (gBounds.maxY - gBounds.minY) < metrics.upperBlockHeight * 0.85;
+    !isPunctuation &&
+    ((char >= 'a' && char <= 'z') ||
+      (gBounds.maxY - gBounds.minY) < metrics.upperBlockHeight * 0.85);
 
   let rectMinY;
   let rectMaxY;
 
-  if (isLowercaseOrSmall) {
+  if (isPunctuation) {
+    rectMinY = Math.round(metrics.upperBlockBottom);
+    rectMaxY = Math.round(metrics.upperBlockTop);
+  } else if (isLowercaseOrSmall) {
     const gHeight = gBounds.maxY - gBounds.minY;
     const trim = Math.max(2 * CLIPPER_SCALE, Math.round(gHeight * metrics.lowerTrimRatio));
     rectMinY = Math.round(gBounds.minY + trim);
@@ -2726,55 +2824,6 @@ function normalizeVec3(ax, ay, az) {
   return [ax / len, ay / len, az / len];
 }
 
-function computeFaceShade(nx, ny, nz, faceType = 'wall') {
-  const isDarkBg = state.bgMode === 'black';
-
-  if (state.colorMode === 'flat') {
-    return isDarkBg ? [0, 0, 0] : [1, 1, 1];
-  }
-
-  const activeLight =
-    state.colorMode === 'bw' || state.colorMode === 'grayscale'
-      ? (LIGHT_DIRECTIONS[state.lightDirIndex] || LIGHT_DIRECTIONS[0])
-      : LIGHT_DIRECTIONS[0];
-
-  const lx = activeLight.lx;
-  const ly = activeLight.ly;
-  const lz = activeLight.lz;
-  const len = Math.hypot(lx, ly, lz);
-  const dot = (nx * lx + ny * ly + nz * lz) / len;
-
-  if (state.colorMode === 'bw') {
-    let tone;
-    if (faceType === 'front') {
-      tone = 1.0;
-    } else if (faceType === 'back') {
-      tone = 0.0;
-    } else {
-      tone = dot > 0.04 ? 1.0 : 0.0;
-    }
-    if (isDarkBg) tone = 1.0 - tone;
-    return [tone, tone, tone];
-  }
-
-  let tone;
-  if (faceType === 'front') {
-    tone = 1.0;
-  } else if (faceType === 'back') {
-    tone = 0.08;
-  } else {
-    const normalized = Math.max(0, Math.min(1, (dot + 1) * 0.5));
-    const curved = Math.pow(normalized, 1.35);
-    tone = 0.10 + 0.78 * curved;
-  }
-
-  if (isDarkBg) {
-    tone = 1.0 - tone;
-  }
-
-  return [tone, tone, tone];
-}
-
 function buildSinglePieceMeshGroup(piece, blockWidthPx, blockHeightPx, posX, posY, primaryCharIdx, charIndices, pieceIdx) {
   const group = new THREE.Group();
   group.position.set(posX, posY, 0);
@@ -2796,24 +2845,29 @@ function buildSinglePieceMeshGroup(piece, blockWidthPx, blockHeightPx, posX, pos
   const backScale = pParams.taper < 0 ? 1 - Math.abs(pParams.taper) / 100 : 1;
   const twistRad = (pParams.twist * Math.PI) / 180;
 
-  const numSlices =
-    !hasDepth || Math.abs(pParams.twist) < 0.001
-      ? 1
-      : Math.max(16, Math.min(64, Math.ceil(Math.abs(pParams.twist) / 2.5)));
+  const hasTwist = Math.abs(pParams.twist) >= 0.001;
+  const hasTaper = Math.abs(pParams.taper) >= 0.001;
+  const numSlices = !hasDepth
+    ? 1
+    : hasTwist
+    ? Math.max(24, Math.min(96, Math.ceil(Math.abs(pParams.twist) / 1.8) + (hasTaper ? 12 : 0)))
+    : 1;
 
   const positions = [];
-  const colors = [];
+  const faceNormals = [];
+  const faceTypes = [];
   const flatLoops = [];
   const ringOutlineData = [];
 
-  const pushTri = (a, b, c, rgb) => {
+  const pushTri = (a, b, c, na, nb, nc, fType) => {
     positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    colors.push(rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2]);
+    faceNormals.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
+    faceTypes.push(fType, fType, fType);
   };
 
-  const frontColor = computeFaceShade(0, 0, 1, 'front');
-  const backColor = computeFaceShade(0, 0, -1, 'back');
-  const cornerCosThreshold = Math.cos((24 * Math.PI) / 180);
+  const frontNorm = [0, 0, 1];
+  const backNorm = [0, 0, -1];
+  const cornerCosThreshold = Math.cos((26 * Math.PI) / 180);
 
   const flatCoords = [];
   const holeIndices = [];
@@ -2843,18 +2897,18 @@ function buildSinglePieceMeshGroup(piece, blockWidthPx, blockHeightPx, posX, pos
     const f2 = evalTransformedPoint(x2, y2, 0, cx, cy, depthPx, frontScale, backScale, twistRad, scaleX);
 
     if (!hasDepth) {
-      pushTri(f0, f1, f2, frontColor);
+      pushTri(f0, f1, f2, frontNorm, frontNorm, frontNorm, 1.0);
     } else {
       const b0 = evalTransformedPoint(x0, y0, 1, cx, cy, depthPx, frontScale, backScale, twistRad, scaleX);
       const b1 = evalTransformedPoint(x1, y1, 1, cx, cy, depthPx, frontScale, backScale, twistRad, scaleX);
       const b2 = evalTransformedPoint(x2, y2, 1, cx, cy, depthPx, frontScale, backScale, twistRad, scaleX);
 
       if (isForward) {
-        pushTri(f0, f2, f1, backColor);
-        pushTri(b0, b1, b2, frontColor);
+        pushTri(f0, f2, f1, backNorm, backNorm, backNorm, 2.0);
+        pushTri(b0, b1, b2, frontNorm, frontNorm, frontNorm, 1.0);
       } else {
-        pushTri(f0, f1, f2, frontColor);
-        pushTri(b0, b2, b1, backColor);
+        pushTri(f0, f1, f2, frontNorm, frontNorm, frontNorm, 1.0);
+        pushTri(b0, b2, b1, backNorm, backNorm, backNorm, 2.0);
       }
     }
   }
@@ -2936,17 +2990,7 @@ function buildSinglePieceMeshGroup(piece, blockWidthPx, blockHeightPx, posX, pos
         const p01 = nextRing[i];
         const p11 = nextRing[nextIdx];
 
-        const n = computeQuadOutwardNormal(p00, p01, p11, p10, isForward);
-        normals[i] = n;
-
-        const wallColor = computeFaceShade(n[0], n[1], n[2], 'wall');
-        if (isForward) {
-          pushTri(p00, p11, p01, wallColor);
-          pushTri(p00, p10, p11, wallColor);
-        } else {
-          pushTri(p00, p01, p11, wallColor);
-          pushTri(p00, p11, p10, wallColor);
-        }
+        normals[i] = computeQuadOutwardNormal(p00, p01, p11, p10, isForward);
       }
       sliceNormals[s] = normals;
     }
@@ -2992,6 +3036,36 @@ function buildSinglePieceMeshGroup(piece, blockWidthPx, blockHeightPx, posX, pos
       cornerRightNormals[s] = rightArr;
     }
 
+    for (let s = 0; s < numSlices; s++) {
+      const currRing = sliceRings[s];
+      const nextRing = sliceRings[s + 1];
+      const currRightN = cornerRightNormals[s];
+      const currLeftN = cornerLeftNormals[s];
+      const nextRightN = cornerRightNormals[s + 1];
+      const nextLeftN = cornerLeftNormals[s + 1];
+
+      for (let i = 0; i < m; i++) {
+        const nextIdx = (i + 1) % m;
+        const p00 = currRing[i];
+        const p10 = currRing[nextIdx];
+        const p01 = nextRing[i];
+        const p11 = nextRing[nextIdx];
+
+        const n00 = currRightN[i];
+        const n10 = currLeftN[nextIdx];
+        const n01 = nextRightN[i];
+        const n11 = nextLeftN[nextIdx];
+
+        if (isForward) {
+          pushTri(p00, p11, p01, n00, n11, n01, 0.0);
+          pushTri(p00, p10, p11, n00, n10, n11, 0.0);
+        } else {
+          pushTri(p00, p01, p11, n00, n01, n11, 0.0);
+          pushTri(p00, p11, p10, n00, n11, n10, 0.0);
+        }
+      }
+    }
+
     ringOutlineData.push({
       m,
       numSlices,
@@ -3004,20 +3078,11 @@ function buildSinglePieceMeshGroup(piece, blockWidthPx, blockHeightPx, posX, pos
 
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geom.setAttribute('aFaceNormal', new THREE.Float32BufferAttribute(faceNormals, 3));
+  geom.setAttribute('aFaceType', new THREE.Float32BufferAttribute(faceTypes, 1));
   geom.computeBoundingSphere();
 
-  const mat = new THREE.MeshBasicMaterial({
-    vertexColors: true,
-    side: THREE.FrontSide,
-    depthTest: true,
-    depthWrite: true,
-    polygonOffset: true,
-    polygonOffsetFactor: 1.5,
-    polygonOffsetUnits: 4.0
-  });
-
-  const mesh = new THREE.Mesh(geom, mat);
+  const mesh = new THREE.Mesh(geom, sharedSolidMaterial);
   mesh.userData = {
     isPickablePiece: true,
     charIdx: primaryCharIdx,
@@ -3058,17 +3123,19 @@ function buildCursorCubeGroup(cubeSize, posX, posY, posZ, depthPx) {
   const hasDepth = Math.abs(depthPx) > 0.001;
   const isForward = depthPx < 0;
   const positions = [];
-  const colors = [];
+  const faceNormals = [];
+  const faceTypes = [];
   const flatLoops = [];
   const ringOutlineData = [];
 
-  const pushTri = (a, b, c, rgb) => {
+  const pushTri = (a, b, c, norm, fType) => {
     positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    colors.push(rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2]);
+    faceNormals.push(norm[0], norm[1], norm[2], norm[0], norm[1], norm[2], norm[0], norm[1], norm[2]);
+    faceTypes.push(fType, fType, fType);
   };
 
-  const frontColor = computeFaceShade(0, 0, 1, 'front');
-  const backColor = computeFaceShade(0, 0, -1, 'back');
+  const frontNorm = [0, 0, 1];
+  const backNorm = [0, 0, -1];
   const ring = [
     [0, 0],
     [cubeSize, 0],
@@ -3077,21 +3144,21 @@ function buildCursorCubeGroup(cubeSize, posX, posY, posZ, depthPx) {
   ];
 
   if (!hasDepth) {
-    pushTri([0, 0, 0], [cubeSize, 0, 0], [cubeSize, cubeSize, 0], frontColor);
-    pushTri([0, 0, 0], [cubeSize, cubeSize, 0], [0, cubeSize, 0], frontColor);
+    pushTri([0, 0, 0], [cubeSize, 0, 0], [cubeSize, cubeSize, 0], frontNorm, 1.0);
+    pushTri([0, 0, 0], [cubeSize, cubeSize, 0], [0, cubeSize, 0], frontNorm, 1.0);
     flatLoops.push(ring.map(([x, y]) => [x, y, 0]));
   } else {
     const z1 = -depthPx;
     if (isForward) {
-      pushTri([0, 0, 0], [cubeSize, cubeSize, 0], [cubeSize, 0, 0], backColor);
-      pushTri([0, 0, 0], [0, cubeSize, 0], [cubeSize, cubeSize, 0], backColor);
-      pushTri([0, 0, z1], [cubeSize, 0, z1], [cubeSize, cubeSize, z1], frontColor);
-      pushTri([0, 0, z1], [cubeSize, cubeSize, z1], [0, cubeSize, z1], frontColor);
+      pushTri([0, 0, 0], [cubeSize, cubeSize, 0], [cubeSize, 0, 0], backNorm, 2.0);
+      pushTri([0, 0, 0], [0, cubeSize, 0], [cubeSize, cubeSize, 0], backNorm, 2.0);
+      pushTri([0, 0, z1], [cubeSize, 0, z1], [cubeSize, cubeSize, z1], frontNorm, 1.0);
+      pushTri([0, 0, z1], [cubeSize, cubeSize, z1], [0, cubeSize, z1], frontNorm, 1.0);
     } else {
-      pushTri([0, 0, 0], [cubeSize, 0, 0], [cubeSize, cubeSize, 0], frontColor);
-      pushTri([0, 0, 0], [cubeSize, cubeSize, 0], [0, cubeSize, 0], frontColor);
-      pushTri([0, 0, z1], [cubeSize, cubeSize, z1], [cubeSize, 0, z1], backColor);
-      pushTri([0, 0, z1], [0, cubeSize, z1], [cubeSize, cubeSize, z1], backColor);
+      pushTri([0, 0, 0], [cubeSize, 0, 0], [cubeSize, cubeSize, 0], frontNorm, 1.0);
+      pushTri([0, 0, 0], [cubeSize, cubeSize, 0], [0, cubeSize, 0], frontNorm, 1.0);
+      pushTri([0, 0, z1], [cubeSize, cubeSize, z1], [cubeSize, 0, z1], backNorm, 2.0);
+      pushTri([0, 0, z1], [0, cubeSize, z1], [cubeSize, cubeSize, z1], backNorm, 2.0);
     }
 
     const fRing = ring.map(([x, y]) => [x, y, 0]);
@@ -3106,13 +3173,12 @@ function buildCursorCubeGroup(cubeSize, posX, posY, posZ, depthPx) {
     for (let i = 0; i < 4; i++) {
       const next = (i + 1) % 4;
       const n = normals[i];
-      const wCol = computeFaceShade(n[0], n[1], n[2], 'wall');
       if (isForward) {
-        pushTri(fRing[i], bRing[next], bRing[i], wCol);
-        pushTri(fRing[i], fRing[next], bRing[next], wCol);
+        pushTri(fRing[i], bRing[next], bRing[i], n, 0.0);
+        pushTri(fRing[i], fRing[next], bRing[next], n, 0.0);
       } else {
-        pushTri(fRing[i], bRing[i], bRing[next], wCol);
-        pushTri(fRing[i], bRing[next], fRing[next], wCol);
+        pushTri(fRing[i], bRing[i], bRing[next], n, 0.0);
+        pushTri(fRing[i], bRing[next], fRing[next], n, 0.0);
       }
     }
 
@@ -3130,19 +3196,10 @@ function buildCursorCubeGroup(cubeSize, posX, posY, posZ, depthPx) {
 
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geom.setAttribute('aFaceNormal', new THREE.Float32BufferAttribute(faceNormals, 3));
+  geom.setAttribute('aFaceType', new THREE.Float32BufferAttribute(faceTypes, 1));
 
-  const mat = new THREE.MeshBasicMaterial({
-    vertexColors: true,
-    side: THREE.FrontSide,
-    depthTest: true,
-    depthWrite: true,
-    polygonOffset: true,
-    polygonOffsetFactor: 1.5,
-    polygonOffsetUnits: 4.0
-  });
-
-  group.add(new THREE.Mesh(geom, mat));
+  group.add(new THREE.Mesh(geom, sharedSolidMaterial));
 
   const linesMesh = new THREE.Mesh(new THREE.BufferGeometry(), sharedLineMaterial);
   linesMesh.frustumCulled = false;
@@ -3237,6 +3294,7 @@ function updateDynamicVisibleEdges() {
         cornerRightNormals
       } = ringOutlineData[r];
 
+      // Cap 0 (z = 0)
       const cap0Ring = sliceRings[0];
       const cap0RightN = cornerRightNormals[0];
       const cap0LeftN = cornerLeftNormals[0];
@@ -3267,6 +3325,7 @@ function updateDynamicVisibleEdges() {
         }
       }
 
+      // Cap 1 (z = -depthPx)
       const cap1Ring = sliceRings[numSlices];
       const cap1RightN = cornerRightNormals[numSlices];
       const cap1LeftN = cornerLeftNormals[numSlices];
@@ -3297,6 +3356,7 @@ function updateDynamicVisibleEdges() {
         }
       }
 
+      // Sharp corner longitudinal edges
       for (let i = 0; i < m; i++) {
         if (!isCornerVertex[i]) continue;
 
@@ -3331,6 +3391,7 @@ function updateDynamicVisibleEdges() {
         }
       }
 
+      // Smooth curved surface horizon silhouette contours (skip flat straight walls between two corners)
       for (let s = 0; s < numSlices; s++) {
         const currRing = sliceRings[s];
         const nextRing = sliceRings[s + 1];
@@ -3341,6 +3402,9 @@ function updateDynamicVisibleEdges() {
 
         for (let i = 0; i < m; i++) {
           const nextIdx = (i + 1) % m;
+          // If both endpoints are sharp corners, this strip is a flat planar wall bounded by corner edges
+          if (isCornerVertex[i] && isCornerVertex[nextIdx]) continue;
+
           const p00 = currRing[i];
           const p10 = currRing[nextIdx];
           const p01 = nextRing[i];
@@ -3357,6 +3421,21 @@ function updateDynamicVisibleEdges() {
           const v11 = d11 > 0;
 
           if (v00 === v10 && v00 === v01 && v00 === v11) continue;
+
+          const horizonEps = 0.015;
+          if (
+            Math.abs(d00) < horizonEps &&
+            Math.abs(d10) < horizonEps &&
+            Math.abs(d01) < horizonEps &&
+            Math.abs(d11) < horizonEps
+          ) {
+            continue;
+          }
+
+          // Ignore grazing zero-crossings that sit right on top of a sharp corner edge
+          const eps = 1e-4;
+          if (isCornerVertex[i] && Math.abs(d00) < eps && Math.abs(d01) < eps) continue;
+          if (isCornerVertex[nextIdx] && Math.abs(d10) < eps && Math.abs(d11) < eps) continue;
 
           const topCross = v00 !== v10 ? lerpPoint3(p00, p10, d00 / (d00 - d10)) : null;
           const rightCross = v10 !== v11 ? lerpPoint3(p10, p11, d10 / (d10 - d11)) : null;
@@ -3429,7 +3508,8 @@ function rebuildScene() {
       if (
         obj.material &&
         obj.material !== sharedLineMaterial &&
-        obj.material !== selectedLineMaterial
+        obj.material !== selectedLineMaterial &&
+        obj.material !== sharedSolidMaterial
       ) {
         obj.material.dispose();
       }
@@ -3689,9 +3769,8 @@ function renderScene() {
   }
 
   updateCameras();
-  render3DCompassGizmo();
   updateDynamicVisibleEdges();
-  render3DCompassGizmo()
+  render3DCompassGizmo();
 
   renderer.getDrawingBufferSize(drawingBufferSize);
   const effectiveZoom = state.viewMode === 'orthogonal' ? cameraRig.orthoZoom : 1;
@@ -3790,8 +3869,8 @@ const gpuDepthMaterial = new THREE.ShaderMaterial({
   depthTest: true,
   depthWrite: true,
   polygonOffset: true,
-  polygonOffsetFactor: 1.5,
-  polygonOffsetUnits: 4.0
+  polygonOffsetFactor: 1.0,
+  polygonOffsetUnits: 1.0
 });
 
 function decodePackedDepth24(r, g, b) {
@@ -4421,7 +4500,7 @@ function focusDirectTextInput() {
   if (btnToggleTypingEl) {
     btnToggleTypingEl.classList.add('active');
     const face = btnToggleTypingEl.querySelector('.cube-btn-face');
-    if (face) face.textContent = 'type text';
+    if (face) face.textContent = 'Done';
   }
   resetCursorBlink();
   rebuildScene();
@@ -4961,7 +5040,7 @@ function setColorMode(mode) {
   state.colorMode = mode;
   applyCanvasTheme();
   syncControlsUI();
-  rebuildScene();
+  renderScene();
 }
 
 function setExportFormat(fmt) {
@@ -5020,7 +5099,7 @@ function initUI() {
     btnToggleBgEl.addEventListener('click', () => {
       state.bgMode = state.bgMode === 'white' ? 'black' : 'white';
       applyCanvasTheme();
-      rebuildScene();
+      renderScene();
     });
   }
 
@@ -5066,7 +5145,7 @@ function handleResize() {
   handleResize();
   window.addEventListener('resize', handleResize);
 
-  await initDefaultFont();
+  await initDefaultFonts();
   enforceBlockWidthConstraints();
   resetCameraRig();
   rebuildScene();
